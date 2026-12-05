@@ -372,6 +372,8 @@ CI 在 `.github/workflows/ci.yml` 中运行 Node 20/22 测试，并验证服务�
 
 ## 部署
 
+> **GitHub Pages 不适合完整系统。** Pages 只能托管静态文件，不能运行 `server.mjs`、`/api/*`、原图上传或 Flux Art 服务端代理。把 `public/` 单独放上 Pages 时，页面能显示，但初始化会请求 `/api/meta` 并失败。完整应用请用下面的 Docker / Node 托管方案；Pages 只适合放文档或截图。
+
 ### Docker
 
 ```bash

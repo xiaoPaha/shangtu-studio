@@ -50,7 +50,12 @@ git remote add origin git@github.com:<your-name>/shangtu-studio.git
 git push -u origin main
 ```
 
-## 4. 仓库设置建议
+## 4. GitHub Pages 说明
+
+**不要为本项目开启 GitHub Pages 作为应用入口。** 这个应用有 Node 服务端、原图上传和 Flux Art 代理；Pages 只能托管静态文件，`/api/*` 会全部 404。  
+可以另建一个纯文档 Pages 站点，但完整应用请部署到 Render/Railway/Fly/Docker，或自建 Node 服务器。
+
+## 5. 仓库设置建议
 
 - **About**：`Doubao prompt optimizer + Flux Art e-commerce image studio. 中英双语 / 5 workflows / OpenAPI.`
 - **Topics**：`ecommerce`, `ai-image`, `prompt-engineering`, `doubao`, `flux-art`, `openapi`, `nodejs`, `bilingual`.
@@ -60,7 +65,7 @@ git push -u origin main
 - **Security**：开启 Dependabot alerts（项目无依赖，仍建议开 secret scanning / push protection）。
 - **Issues**：可以开启 Discussions 收集提示词模板。
 
-## 5.  Secrets
+## 6. Secrets
 
 本项目**不需要**任何 GitHub Actions secret 就能跑测试与构建。不要添加 `FLUX_ART_API_KEY` 到 Actions；CI 不调用真实出图。
 
@@ -71,7 +76,7 @@ git push -u origin main
 - 不把生成图片的签名 URL 写进日志。
 - 不在 PR 的 fork 中运行带 secret 的 workflow。
 
-## 6. 可选：发布 Release
+## 7. 可选：发布 Release
 
 ```bash
 git tag -a v1.1.0 -m "Shangtu Studio v1.1.0"
@@ -85,7 +90,7 @@ git push origin v1.1.0
 - 已知限制。
 - Flux Art API 文档链接。
 
-## 7. 部署后回填
+## 8. 部署后回填
 
 部署成功后，把线上地址补充到：
 

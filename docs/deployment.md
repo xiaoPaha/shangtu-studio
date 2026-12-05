@@ -6,6 +6,23 @@
 - Flux Art API Key（仅真实出图需要）。
 - 公网 HTTPS（推荐；Canvas 与剪贴板在 localhost 可用，生产应使用 HTTPS）。
 
+## 先判断：GitHub Pages 不适合完整系统
+
+GitHub Pages 是**纯静态托管**，不执行 `server.mjs`，也不提供 `/api/*`。本项目的静态前端依赖：
+
+- `POST /api/optimize`：提示词优化
+- `POST /api/uploads`：原图上传
+- `GET/POST /api/flux/*`：Flux Art 服务端代理
+- `/api/assets/*`：图片代理
+
+如果只把 `public/` 放到 Pages，页面外壳会打开，但初始化请求 `/api/meta` 会 404，提示词优化、上传和出图都不可用。
+
+所以：
+
+- **完整应用**：Docker / Render / Railway / Fly.io / 自建 Node。
+- **GitHub Pages**：仅适合放文档、截图或纯静态展示页。
+- 不要把 Flux Art Key 放进 Pages 的前端代码来“绕过”后端；这会把 Key 暴露给所有访问者。
+
 ## 本机
 
 ```bash
