@@ -3,7 +3,7 @@
 > 一句卖点，出整套商图。  
 > 豆包提示词优化 + Flux Art 出图 + 可编辑海报合成，一个零依赖、可上传 GitHub 的完整系统。
 
-[English README](README.en.md) · [OpenAPI](openapi.yaml) · [可运行示例](examples/) · [Flux Art 官网](https://flux-art.cn)
+[GitHub 仓库](https://github.com/xiaoPaha/shangtu-studio) · [English README](README.en.md) · [OpenAPI](openapi.yaml) · [可运行示例](examples/) · [Flux Art 官网](https://flux-art.cn)
 
 ![商图工坊首页](docs/screenshots/home.webp)
 
@@ -112,7 +112,7 @@
 ### 启动
 
 ```bash
-git clone https://github.com/<your-name>/shangtu-studio.git
+git clone https://github.com/xiaoPaha/shangtu-studio.git
 cd shangtu-studio
 npm start
 ```
@@ -402,15 +402,15 @@ docker compose up --build
 
 ## 上传到 GitHub
 
-仓库已准备好：MIT License、`.gitignore`、`.env.example`、CI、Docker、OpenAPI、截图、测试。发布前只需替换 README 中的仓库占位符。
+已发布到 **[xiaoPaha/shangtu-studio](https://github.com/xiaoPaha/shangtu-studio)**，包含 MIT License、`.gitignore`、`.env.example`、CI、Docker、OpenAPI、截图与测试。
+
+后续更新：
 
 ```bash
-git init
 git add .
-git commit -m "feat: Shangtu Studio v1.1"
-git branch -M main
-git remote add origin https://github.com/<your-name>/shangtu-studio.git
-git push -u origin main
+git commit -m "docs: update"
+git push origin main
+git push origin --tags
 ```
 
 详细检查清单见 [`docs/github-publish.md`](docs/github-publish.md)。

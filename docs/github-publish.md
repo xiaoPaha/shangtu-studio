@@ -14,7 +14,7 @@ npm run check
 - [ ] `npm test` 全部通过。
 - [ ] `npm run check` 没有发现密钥或数据问题。
 - [ ] `.env` 没有被 `git add`（`.gitignore` 已排除）。
-- [ ] `README.md` 中的仓库地址 `<your-name>` 已替换。
+- [ ] `README.md` 与 `package.json` 中的仓库地址已指向 `xiaoPaha/shangtu-studio`。
 - [ ] `docs/screenshots` 中的截图不含真实 Key、客户隐私或未授权商品。
 - [ ] `data/prompt-library.json` 里的模板没有复制第三方受版权保护的长文。
 - [ ] 你同意以 MIT License 发布。
@@ -36,24 +36,26 @@ git branch -M main
 
 ## 3. 创建远程仓库
 
-在 GitHub 新建空仓库（不要勾选 README / License，避免冲突），然后：
+当前仓库已经发布到 [xiaoPaha/shangtu-studio](https://github.com/xiaoPaha/shangtu-studio)。如果你在 fork 或新账号下重新发布，先在 GitHub 新建空仓库（不要勾选 README / License），然后：
 
 ```bash
-git remote add origin https://github.com/<your-name>/shangtu-studio.git
-git push -u origin main
+git remote add origin https://github.com/xiaoPaha/shangtu-studio.git
+git push -u origin main --tags
 ```
 
 如果使用 SSH：
 
 ```bash
-git remote add origin git@github.com:<your-name>/shangtu-studio.git
-git push -u origin main
+git remote add origin git@github.com:xiaoPaha/shangtu-studio.git
+git push -u origin main --tags
 ```
 
 ## 4. GitHub Pages 说明
 
 **不要为本项目开启 GitHub Pages 作为应用入口。** 这个应用有 Node 服务端、原图上传和 Flux Art 代理；Pages 只能托管静态文件，`/api/*` 会全部 404。  
 可以另建一个纯文档 Pages 站点，但完整应用请部署到 Render/Railway/Fly/Docker，或自建 Node 服务器。
+
+当前仓库**没有开启 Pages**；`https://xiaoPaha.github.io/shangtu-studio/` 返回 404 是预期结果。
 
 ## 5. 仓库设置建议
 

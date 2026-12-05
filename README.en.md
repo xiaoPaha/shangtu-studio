@@ -3,7 +3,7 @@
 > From one selling point to a complete e-commerce image suite.  
 > Doubao prompt optimization + Flux Art image generation + editable poster composer. Zero runtime dependencies, ready for GitHub.
 
-[中文 README](README.md) · [OpenAPI](openapi.yaml) · [Examples](examples/) · [Flux Art](https://flux-art.cn)
+[GitHub](https://github.com/xiaoPaha/shangtu-studio) · [中文 README](README.md) · [OpenAPI](openapi.yaml) · [Examples](examples/) · [Flux Art](https://flux-art.cn)
 
 ![Shangtu Studio](docs/screenshots/home.webp)
 
@@ -36,7 +36,7 @@ It is also an API product: prompt optimization, metadata, prompt library, model 
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-name>/shangtu-studio.git
+git clone https://github.com/xiaoPaha/shangtu-studio.git
 cd shangtu-studio
 npm start
 ```
@@ -129,15 +129,10 @@ See [`docs/deployment.md`](docs/deployment.md) and [`docs/architecture.md`](docs
 
 ## GitHub publishing
 
-The repository is ready to publish: MIT license, `.gitignore`, `.env.example`, CI, Docker, OpenAPI, tests and screenshots. Replace `<your-name>` with your GitHub account.
+Published at [xiaoPaha/shangtu-studio](https://github.com/xiaoPaha/shangtu-studio): MIT license, `.gitignore`, `.env.example`, CI, Docker, OpenAPI, tests and screenshots.
 
 ```bash
-git init
-git add .
-git commit -m "feat: Shangtu Studio v1.1"
-git branch -M main
-git remote add origin https://github.com/<your-name>/shangtu-studio.git
-git push -u origin main
+git clone https://github.com/xiaoPaha/shangtu-studio.git
 ```
 
 Checklist: [`docs/github-publish.md`](docs/github-publish.md).
