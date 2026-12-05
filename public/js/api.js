@@ -85,6 +85,7 @@ export const api = {
   meta: () => request('/api/meta'),
   library: () => request('/api/library'),
   optimize: (brief) => request('/api/optimize', { method: 'POST', body: brief }),
+  upload: (payload) => request('/api/uploads', { method: 'POST', body: payload }),
   models: (key) => request('/api/flux/models', { key }),
   generate: (body, key) => request('/api/flux/generate', { method: 'POST', body, key }),
   task: (taskId, key, signal) =>

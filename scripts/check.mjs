@@ -50,10 +50,16 @@ const requiredFiles = [
   'docker-compose.yml',
   '.github/workflows/ci.yml',
   'src/optimizer/index.mjs',
+  'src/uploads.mjs',
   'data/prompt-library.json',
+  'public/assets/product-toy.svg',
   'public/index.html',
   'public/styles.css',
   'public/app.js',
+  'docs/screenshots/home.webp',
+  'docs/screenshots/studio.webp',
+  'docs/screenshots/edit.webp',
+  'docs/screenshots/social-preview.png',
   'examples/openapi-demo.mjs',
   'examples/flux-art-smoke.mjs'
 ];
@@ -100,7 +106,7 @@ const openapi = existsSync(resolve(ROOT, 'openapi.yaml'))
   ? readFileSync(resolve(ROOT, 'openapi.yaml'), 'utf8')
   : '';
 if (!openapi.startsWith('openapi: 3.1.0')) fail('openapi.yaml must declare OpenAPI 3.1.0');
-for (const path of ['/api/optimize', '/api/flux/generate', '/api/flux/tasks/{taskId}', '/api/assets/{token}']) {
+for (const path of ['/api/optimize', '/api/uploads', '/api/uploads/{token}', '/api/flux/generate', '/api/flux/tasks/{taskId}', '/api/assets/{token}']) {
   if (!openapi.includes(`  ${path}:`)) fail(`openapi.yaml is missing path ${path}`);
 }
 

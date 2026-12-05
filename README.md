@@ -15,9 +15,9 @@
 
 商图工坊把这条链路拆成四步：
 
-1. **结构化简报**：商品、卖点、人群、平台、品牌色、画幅、文字方式。
-2. **本地提示词优化**：不调用 LLM，规则引擎生成豆包中文提示词、Flux 英文提示词、负面词、视觉 DNA、分镜脚本与合规初筛。
-3. **Flux Art 出图**：服务端代理 OpenAPI，异步创建任务、轮询结果、签名图片代理。
+1. **结构化简报 + 可选原图**：商品、卖点、人群、平台、品牌色、画幅、文字方式；也可以上传已有图片并写明“只改什么”。
+2. **本地提示词优化**：不调用 LLM，规则引擎生成豆包中文提示词、Flux 英文提示词、负面词、视觉 DNA、分镜脚本、原图修改指令与合规初筛。
+3. **Flux Art 出图**：服务端代理 OpenAPI，异步创建任务、轮询结果、签名图片代理；有原图时自动走 `edit` 模式。
 4. **海报合成**：用 Canvas 在生成图上叠加准确中文文案，导出 PNG。文字不交给模型“赌”。
 
 它同时是一个**可集成 API**：提示词优化、提示词库、模型目录、任务创建与查询都有 OpenAPI 3.1 定义和可运行示例。
@@ -32,12 +32,15 @@
 | --- | --- |
 | 5 类电商工作流 | 白底合规图、促销主图、场景融合、系列一致性、详情页全流程 |
 | 40 条双语提示词库 | 白底、促销、场景、系列、详情页、行业模板、布光构图、豆包技巧 |
+| 玩具品类 | 积木、毛绒、手办、模型；独立的材质、场景、光向与安全合规预设 |
+| 原图修改 | 上传 JPG/PNG/WebP，选择只换背景/换场景/改光线/改色/局部替换/自定义，自动写成双语 edit 指令 |
 | 豆包优化 | 中文自然语言提示词 + 系统设定 + 用户消息 + 4 条追问模板 |
 | Flux 优化 | 英文商业摄影提示词 + 负面词 + 推荐画幅/尺寸/模型 |
 | 视觉 DNA | 固定色盘、光向、色温、镜头、背景、道具、版式锚点 |
 | 分镜脚本 | 系列 3 帧 / 详情页 6 屏，每屏可单独出图 |
-| 合规初筛 | 绝对化用语、医疗化功效、食品/母婴高风险宣称、数字依据等 |
-| Flux Art 集成 | 模型目录、创建任务、轮询、错误映射、幂等键 |
+| 合规初筛 | 绝对化用语、医疗化功效、食品/母婴/玩具高风险宣称、数字依据等 |
+| Flux Art 集成 | 模型目录、创建任务、轮询、错误映射、幂等键、edit 参考图 |
+| 原图上传 | 服务端内存存储、类型/魔数校验、短期不可猜测 URL、自动判断能否交给 Flux Art |
 | 海报合成器 | 4 种版式、浅色/深色字、强调色、字号、PNG 导出 |
 | OpenAPI | 3.1 规范 + curl / Node 示例，提示词优化无需 Key |
 | 可部署 | 零运行时依赖、Dockerfile、docker-compose、健康检查、CI |
@@ -51,6 +54,30 @@
 | 场景融合 | 4:3 / 3:4 | 第二张主图、种草、品牌故事 | 自然光、真实使用动作、生活痕迹 |
 | 系列一致性 | 1:1 × 3 | 战役视觉、SKU 变体、详情页 | 同一段视觉 DNA、同一光向、镜头高度 |
 | 详情页全流程 | 3:4 × 6 | 首屏到规格收口 | 6 个模块、统一版式锚点、按决策顺序 |
+
+### 玩具品类
+
+玩具/潮玩不只是换了材质：系统会切换到明亮的柔光、准确色彩、圆角与安全提示，并避免“益智”“提高智力”“绝对安全”这类需要证据的宣称。示例简报包含木制叠叠乐，品类会同步影响提示词、策略预览、合规提示和默认风格。
+
+### 原图修改 / Image edit
+
+工作台顶部有一个「已有图片 · 原图修改」区：
+
+1. 拖入或点击上传已有图片（JPG / PNG / WebP，≤10MB）。
+2. 选择修改方式：只换背景、换场景、改光线/氛围、改主色调、局部替换或自定义。
+3. 系统把修改要求写成中文提示词和英文 `IMAGE EDIT` 段，并自动带入负面词（“改变未指定区域”“重新设计商品”等）。
+4. 生成时使用 Flux Art 的 `edit` 模式，把原图放进 `image_urls`。
+
+![原图修改与 edit 就绪检查](docs/screenshots/edit.webp)
+
+**Flux Art 只能读取公网 HTTPS 图片。** 上传后服务端会给出一个短期不可猜测地址：
+
+- 如果部署在公网 HTTPS，或设置了 `PUBLIC_BASE_URL`，上传即可直接用于出图。
+- 本地 `http://127.0.0.1` 只有预览，Flux Art 访问不到；界面会明确提示，并阻止直接提交 edit 任务。此时可以：
+  - 把应用部署到公网 / Cloudflare Tunnel 后设置 `PUBLIC_BASE_URL`；
+  - 或者把已有图片放到你自己的公网 CDN，填入「公网原图 URL」；
+  - 或者复制优化后的提示词，到 Flux Art 网页版手动上传原图。
+- 上传文件只存在服务端内存，默认 1 小时后过期，不写入磁盘或 Git。
 
 ---
 
@@ -120,19 +147,28 @@ FLUX_ART_API_KEY=fa_live_你的真实Key
 
 也可以直接点页面右上角「连接 Flux Art」，把临时 Key 存进当前浏览器 **sessionStorage**。Key 会经本地服务端转发，不会写进项目文件；生产环境建议关闭 `ALLOW_CLIENT_KEY`。
 
+如果要让「上传原图 → 修改」在本地也能直接出图，需要让 Flux Art 能从公网读取这张图。部署到公网 HTTPS 后设置：
+
+```bash
+PUBLIC_BASE_URL=https://studio.example.com
+```
+
+本地可以用 Cloudflare Tunnel 之类的 HTTPS 临时隧道，把 `PUBLIC_BASE_URL` 指向隧道地址；详见 [部署文档](docs/deployment.md#image-edit)。没有公网地址时，上传仍可预览、可生成提示词，但出图工坊会阻止直接提交。
+
 > 不要在前端代码、截图、Issue 或 Git 提交里放真实 Key。`.env` 已被 `.gitignore` 忽略。
 
 ---
 
 ## 使用流程
 
-1. **填简报**：商品名、品类、平台、卖点、人群、活动、品牌色。
-2. **选工作流**：白底 / 促销 / 场景 / 系列 / 详情页。
-3. **优化**：得到豆包中文、Flux 英文、负面词、豆包指令、结构 JSON。
-4. **检查**：Brief Score、合规提示、视觉 DNA、优化建议。
-5. **出图**：连接 Flux Art，选择模型、画幅、尺寸；用英文或中文提示词创建任务。
-6. **合成**：生成完成后点「合成海报」，叠加准确文案，下载 PNG。
-7. **延展**：系列/详情页逐张生成；或把已生成图的公网 HTTPS 地址设为参考图，用 `edit` 模式做更强一致性。
+1. **填简报**：商品名、品类（含玩具）、平台、卖点、人群、活动、品牌色。
+2. **可选上传原图**：拖入已有图片，选修改方式并写清“只改什么”。
+3. **选工作流**：白底 / 促销 / 场景 / 系列 / 详情页。
+4. **优化**：得到豆包中文、Flux 英文、负面词、豆包指令、原图修改段、结构 JSON。
+5. **检查**：Brief Score、合规提示、视觉 DNA、优化建议、edit 是否就绪。
+6. **出图**：连接 Flux Art，选择模型、画幅、尺寸；用英文或中文提示词创建任务。
+7. **合成**：生成完成后点「合成海报」，叠加准确文案，下载 PNG。
+8. **延展**：系列/详情页逐张生成；或把已生成图的公网 HTTPS 地址设为参考图，用 `edit` 模式做更强一致性。
 
 ---
 
@@ -215,6 +251,8 @@ node examples/openapi-demo.mjs
 | POST | `/api/optimize` | 商品简报 → 双语提示词、分镜、评分、合规初筛 |
 | GET | `/api/meta` | 工作流、品类、风格、平台、示例简报 |
 | GET | `/api/library` | 40 条双语提示词；支持 `category` / `q` |
+| POST | `/api/uploads` | 上传已有图片（base64），返回预览与可选公网地址 |
+| GET | `/api/uploads/:token` | 读取短期上传图片（公开不可猜测 URL） |
 | GET | `/api/flux/models` | 代理读取 Flux Art 实时模型目录 |
 | POST | `/api/flux/generate` | 创建图片任务（服务端处理幂等键） |
 | GET | `/api/flux/tasks/:id` | 轮询并返回签名代理图片 |
@@ -271,6 +309,7 @@ node examples/flux-art-smoke.mjs --generate # 生成 1 张 1K 测试图，会扣
 │  │  ├─ index.mjs             # 优化引擎、提示词组装、评分、合规
 │  │  └─ data/                 # 品类、风格、平台、工作流、词库
 │  ├─ flux.mjs                 # Flux Art 客户端、错误映射、任务规范化
+│  ├─ uploads.mjs              # 原图上传：魔数校验、内存存储、公网 URL
 │  ├─ assets.mjs               # HMAC 签名 + 安全图片代理
 │  ├─ config.mjs               # .env 读取与公开配置
 │  └─ http.mjs                 # JSON、限流、安全头、静态响应
@@ -292,7 +331,7 @@ Browser form
    ▼
 src/optimizer  ──►  zh prompt + en prompt + negative + DNA + plan + score
    │
-   │  POST /api/flux/generate (server-side key)
+   │  POST /api/flux/generate (server-side key; with optional uploaded image)
    ▼
 Flux Art /images/generations  ──►  task id
    │                                  │
@@ -308,6 +347,7 @@ signed /api/assets/:token  ──►  browser canvas composer  ──►  PNG
 - **服务端 Key**：`.env` 的 `FLUX_ART_API_KEY` 不返回给浏览器，不写日志。
 - **临时 Key**：只存 sessionStorage，经本地服务端转发；可用 `ALLOW_CLIENT_KEY=false` 禁用。
 - **图片代理**：使用 HMAC-SHA256 签名 + 过期时间；只允许 HTTPS、拒绝内网/IP 字面量、限制大小与类型、不跟随重定向。
+- **原图上传**：只接受 JPEG/PNG/WebP，校验文件魔数；存内存不落盘，默认 1 小时过期、总量上限 64MB；公网地址不可猜测但**不是私密存储**，敏感商品图请自行评估是否上传。
 - **幂等**：创建任务使用 `Idempotency-Key`；服务端保留客户端提供的键用于安全重试。
 - **请求体限制**：默认 2 MB；提示词 ≤ 8000 字符；参考图 ≤ 14 张。
 - **限流**：默认 120 请求/分钟/IP（`RATE_LIMIT_PER_MIN`）。
@@ -365,7 +405,7 @@ docker compose up --build
 ```bash
 git init
 git add .
-git commit -m "feat: Shangtu Studio v1.0"
+git commit -m "feat: Shangtu Studio v1.1"
 git branch -M main
 git remote add origin https://github.com/<your-name>/shangtu-studio.git
 git push -u origin main
@@ -379,6 +419,7 @@ git push -u origin main
 
 - **中文文字**：图片模型仍可能错字、漏字、变形。商业交付首选“生成无字画面 + 海报合成器叠字”。
 - **商品准确性**：AI 不会自动知道真实商品的包装细节。白底/编辑场景建议使用参考图，并人工核对颜色、材质、logo 与比例。
+- **本地原图修改**：Flux Art 需要公网 HTTPS 原图。localhost 上传只能预览和生成提示词，必须配置 `PUBLIC_BASE_URL`、部署到公网或提供已有公网图片 URL 才能真正 edit 出图。
 - **Flux Art 规格**：模型、参数、价格、并发与会员权益会变化，以 [Flux Art OpenAPI 文档](https://flux-art.net/zh/openapi/reference) 和 `/models` 实时目录为准。
 - **合规**：系统只做初筛；广告法、食品/化妆品/医疗器械与平台规则需要专业审核。
 - **演示图**：`public/assets/demo-*.svg` 是手绘示意资产，不是 AI 生成结果；页面上已标注。

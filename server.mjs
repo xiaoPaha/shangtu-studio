@@ -19,6 +19,13 @@ import {
 } from './src/flux.mjs';
 import { signAssetUrl, verifyAssetToken, fetchImage } from './src/assets.mjs';
 import {
+  UploadStore,
+  UploadError,
+  decodeImageDataUrl,
+  publicUploadUrl,
+  resolvePublicBase
+} from './src/uploads.mjs';
+import {
   HttpError,
   readJsonBody,
   sendJson,
@@ -150,6 +157,19 @@ function errorPayload(error, requestId) {
       }
     };
   }
+  if (error instanceof UploadError) {
+    return {
+      statusCode: error.statusCode,
+      body: {
+        error: {
+          code: error.code,
+          message: error.message,
+          details: null,
+          requestId
+        }
+      }
+    };
+  }
   if (error instanceof HttpError) {
     return {
       statusCode: error.statusCode,
@@ -175,7 +195,23 @@ function errorPayload(error, requestId) {
   };
 }
 
-async function routeApi(req, res, url, runtime, rateLimiter, requestId) {
+function serializeUpload(record, runtime) {
+  const previewUrl = `/api/uploads/${record.token}`;
+  const publicUrl = publicUploadUrl(runtime.publicBaseUrl, record.token);
+  return {
+    id: record.token,
+    filename: record.filename,
+    mimeType: record.mimeType,
+    bytes: record.bytes ?? (record.buffer ? record.buffer.length : null),
+    createdAt: record.createdAt,
+    expiresAt: record.expiresAt,
+    previewUrl,
+    publicUrl,
+    publicReady: Boolean(publicUrl)
+  };
+}
+
+async function routeApi(req, res, url, runtime, rateLimiter, uploadStore, requestId) {
   const pathname = url.pathname;
   const method = req.method;
 
@@ -232,6 +268,54 @@ async function routeApi(req, res, url, runtime, rateLimiter, requestId) {
       total: LIBRARY.items.length,
       filtered: items.length
     });
+    return;
+  }
+
+  if (pathname === '/api/uploads') {
+    if (method !== 'POST') throw new HttpError('请使用 POST。', { statusCode: 405, code: 'method_not_allowed' });
+    const bodyLimit = Math.ceil(runtime.maxUploadBytes * 1.45) + 512 * 1024;
+    const body = await readJsonBody(req, bodyLimit);
+    const decoded = decodeImageDataUrl(body.dataUrl, runtime.maxUploadBytes);
+    const record = uploadStore.add({
+      buffer: decoded.buffer,
+      mimeType: decoded.mimeType,
+      filename: body.filename
+    });
+    sendJson(res, 201, {
+      upload: serializeUpload(record, runtime),
+      requestId
+    });
+    return;
+  }
+
+  const uploadMatch = pathname.match(/^\/api\/uploads\/([^/]+)$/);
+  if (uploadMatch) {
+    if (method !== 'GET' && method !== 'HEAD') {
+      throw new HttpError('请使用 GET。', { statusCode: 405, code: 'method_not_allowed' });
+    }
+    let token;
+    try {
+      token = decodeURIComponent(uploadMatch[1]);
+    } catch {
+      throw new HttpError('上传图片 ID 格式不正确。', { statusCode: 400, code: 'invalid_upload_id' });
+    }
+    const item = uploadStore.get(token);
+    if (!item) {
+      throw new HttpError('上传图片不存在或已过期。', { statusCode: 404, code: 'upload_not_found' });
+    }
+    const safeName = item.filename
+      .replace(/["\\\r\n]/g, '_')
+      .replace(/[^\x20-\x7E]/g, '_')
+      .slice(0, 100) || 'upload';
+    const headers = {
+      'content-type': item.mimeType,
+      'content-length': item.buffer.length,
+      'cache-control': 'public, max-age=3600',
+      'content-disposition': `inline; filename="${safeName}"`,
+      ...securityHeaders(false)
+    };
+    res.writeHead(200, headers);
+    res.end(method === 'HEAD' ? undefined : item.buffer);
     return;
   }
 
@@ -338,6 +422,8 @@ async function routeApi(req, res, url, runtime, rateLimiter, requestId) {
         'GET /api/config',
         'GET /api/meta',
         'GET /api/library',
+        'POST /api/uploads',
+        'GET /api/uploads/:token',
         'POST /api/optimize',
         'GET /api/flux/models',
         'POST /api/flux/generate',
@@ -426,7 +512,18 @@ async function serveStatic(req, res, url) {
 
 export function createApp(options = {}) {
   const runtime = { ...config, ...(options.config || {}) };
+  runtime.publicBaseUrl =
+    resolvePublicBase({
+      publicBaseUrl: runtime.publicBaseUrl,
+      appOrigin: runtime.appOrigin
+    }) || '';
   const rateLimiter = createRateLimiter({ limit: runtime.rateLimitPerMin });
+  const uploadStore = new UploadStore({
+    ttlSeconds: runtime.uploadTtlSeconds,
+    maxBytes: runtime.maxUploadBytes,
+    maxTotalBytes: runtime.uploadMaxTotalBytes,
+    maxItems: runtime.uploadMaxItems
+  });
   const server = http.createServer(async (req, res) => {
     const requestId = randomUUID();
     const started = performance.now();
@@ -445,7 +542,11 @@ export function createApp(options = {}) {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     res.on('finish', () => {
       const elapsed = Math.round(performance.now() - started);
-      const logPath = url.pathname.startsWith('/api/assets/') ? '/api/assets/[signed]' : url.pathname;
+      const logPath = url.pathname.startsWith('/api/assets/')
+        ? '/api/assets/[signed]'
+        : url.pathname.startsWith('/api/uploads/')
+          ? '/api/uploads/[token]'
+          : url.pathname;
       console.log(`${req.method} ${logPath} ${res.statusCode} ${elapsed}ms ${requestId.slice(0, 8)}`);
     });
 
@@ -460,7 +561,7 @@ export function createApp(options = {}) {
       }
 
       if (url.pathname.startsWith('/api/')) {
-        await routeApi(req, res, url, runtime, rateLimiter, requestId);
+        await routeApi(req, res, url, runtime, rateLimiter, uploadStore, requestId);
         return;
       }
 

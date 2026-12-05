@@ -25,7 +25,7 @@ Node.js 20.11+。
 
 数据文件：`data/prompt-library.json`
 
-必须字段见 [`docs/prompt-guide.md`](docs/prompt-guide.md#7-扩展提示词库)。每条提示词需要：
+必须字段见 [`docs/prompt-guide.md`](docs/prompt-guide.md#8-扩展提示词库)。每条提示词需要：
 
 - 中文与英文版本意思一致，但英文是母语级表达，不是逐字直译。
 - 明确的商品锁定、构图/镜头/光线，不堆“高级感”。

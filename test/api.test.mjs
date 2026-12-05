@@ -13,7 +13,8 @@ before(async () => {
       allowClientKey: true,
       corsOrigins: [],
       rateLimitPerMin: 1000,
-      assetSecret: 'test-asset-secret'
+      assetSecret: 'test-asset-secret',
+      publicBaseUrl: 'https://studio.example.com'
     }
   });
   server = app.server;
@@ -74,6 +75,81 @@ test('optimize endpoint returns the complete prompt package', async () => {
   assert.ok(data.prompts.fluxEn);
   assert.ok(data.requestId);
   assert.equal(data.meta.aspect, '3:4');
+});
+
+test('uploads an existing image and returns preview + public edit URL', async () => {
+  const pngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nK0AAAAASUVORK5CYII=';
+  const response = await fetch(`${base}/api/uploads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      filename: 'existing-product.png',
+      mimeType: 'image/png',
+      dataUrl: `data:image/png;base64,${pngBase64}`
+    })
+  });
+  assert.equal(response.status, 201);
+  const data = await response.json();
+  assert.ok(data.upload.id.length >= 20);
+  assert.equal(data.upload.publicReady, true);
+  assert.match(data.upload.previewUrl, /^\/api\/uploads\//);
+  assert.match(data.upload.publicUrl, /^https:\/\/studio\.example\.com\/api\/uploads\//);
+
+  const preview = await fetch(`${base}${data.upload.previewUrl}`);
+  assert.equal(preview.status, 200);
+  assert.equal(preview.headers.get('content-type'), 'image/png');
+  const bytes = Buffer.from(await preview.arrayBuffer());
+  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+});
+
+test('uploaded public image can be used by an edit optimization', async () => {
+  const pngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nK0AAAAASUVORK5CYII=';
+  const uploadResponse = await fetch(`${base}/api/uploads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      filename: 'existing.jpg',
+      mimeType: 'image/png',
+      dataUrl: `data:image/png;base64,${pngBase64}`
+    })
+  });
+  const upload = (await uploadResponse.json()).upload;
+  const optimizeResponse = await fetch(`${base}/api/optimize`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      productName: '已有商品',
+      category: 'general',
+      workflow: 'scene',
+      referenceUrl: upload.publicUrl,
+      editInstruction: '只把背景换成浅米色摄影棚',
+      editInstructionEn: 'Replace only the background with a light beige studio',
+      copyLanguage: 'zh'
+    })
+  });
+  assert.equal(optimizeResponse.status, 200);
+  const data = await optimizeResponse.json();
+  assert.equal(data.edit.ready, true);
+  assert.equal(data.recommended.mode, 'edit');
+  assert.match(data.plans[0].promptZh, /【原图修改】/);
+  assert.match(data.plans[0].promptEn, /IMAGE EDIT/);
+  assert.match(data.plans[0].generation.imageUrls[0], /^https:\/\/studio\.example\.com\/api\/uploads\//);
+});
+
+test('rejects non-image upload data', async () => {
+  const response = await fetch(`${base}/api/uploads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      filename: 'bad.svg',
+      mimeType: 'image/svg+xml',
+      dataUrl: 'data:image/svg+xml;base64,PHN2Zy8+'
+    })
+  });
+  assert.equal(response.status, 415);
+  assert.equal((await response.json()).error.code, 'unsupported_upload_type');
 });
 
 test('invalid optimize requests return structured 400 errors', async () => {

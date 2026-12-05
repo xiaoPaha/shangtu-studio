@@ -23,6 +23,7 @@ src/optimizer/
   data/workflows.mjs       5 套工作流与 14 个分镜脚本
   data/lexicon.mjs         功效词英译、文案句、活动识别
 src/flux.mjs               Flux Art 客户端、错误映射、任务/模型规范化
+src/uploads.mjs            原图上传：magic-byte 校验、内存存储、短期公网 URL
 src/assets.mjs             HMAC 签名、URL 校验、受限图片抓取
 src/model-catalog.mjs      无 Key 时的内置模型推荐
 src/demo-briefs.mjs        三个可一键载入的示例简报
@@ -51,6 +52,7 @@ POST /api/optimize
   → workflow.scripts.map buildPlan
        → 视觉 DNA（系列/详情）
        → 商品锁定
+       → 原图修改段（editInstruction / referenceUrl）
        → 文案块（overlay / in-image / none）
        → 中英双语提示词
   → reviewCompliance     风险词 + 平台/文字提示
@@ -66,6 +68,29 @@ POST /api/optimize
 - 单元测试可以断言具体字符串。
 - 同一输入输出稳定（除 `generatedAt`）。
 - 可以离线批量预生成提示词。
+
+## 原图上传与 edit
+
+```text
+Browser file
+  → FileReader data URL
+  → POST /api/uploads { filename, mimeType, dataUrl }
+      → decodeImageDataUrl   大小 + base64 + magic bytes
+      → UploadStore.add      token + 内存 + TTL + 总量淘汰
+      → previewUrl `/api/uploads/<token>`
+      → publicUrl 仅当 PUBLIC_BASE_URL 是 https
+  → UI 预览 / 写入 referenceUrl / editInstruction
+  → POST /api/optimize
+      → buildPlan 生成“原图修改”段，recommended.mode=edit
+      → edit.ready = 是否有公网原图
+  → POST /api/flux/generate
+      → mode=edit + image_urls=[publicUrl]
+      → Flux Art 读取公网图片
+```
+
+本地 `http://127.0.0.1` 的图片 Flux Art 访问不到；UI 会显示 `edit.ready=false`，并阻止直接提交。生产环境应配置 `PUBLIC_BASE_URL`，或者让用户提供已有公网 HTTPS 图片。
+
+上传存储是内存的：不写磁盘、重启丢失、默认 1 小时过期。多实例部署需要 sticky session 或共享存储；当前版本没有内置共享存储。
 
 ## 出图流程
 
@@ -116,6 +141,7 @@ Browser
 | XSS | 前端所有动态文本转义；CSP；无内联脚本 |
 | 路径穿越 | 静态文件解析后校验前缀 |
 | 跨域 | 默认不开放；`CORS_ORIGINS` 显式白名单 |
+| 上传滥用 | 类型/魔数校验、单文件与总量上限、TTL、不可猜测 token；公网可见需用户知情 |
 
 ## 扩展点
 

@@ -247,6 +247,8 @@ function normalizeBrief(input = {}) {
     copyLanguage,
     negativeCustom: asText(input.negativeCustom, 500),
     referenceUrl,
+    editInstruction: asText(input.editInstruction, 700),
+    editInstructionEn: asText(input.editInstructionEn, 800),
     model: /^[A-Za-z0-9._:-]{2,100}$/.test(asLine(input.model, 100))
       ? asLine(input.model, 100)
       : DEFAULT_MODEL
@@ -687,6 +689,27 @@ function buildPlan({
 
   const textBlockZh = buildTextBlock({ brief, planCopy, workflow, isEn: false });
   const textBlockEn = buildTextBlock({ brief, planCopy, workflow, isEn: true });
+  const editRequested = Boolean(
+    brief.editInstruction || brief.editInstructionEn || brief.referenceUrl
+  );
+  const editInstructionZh =
+    brief.editInstruction ||
+    (brief.referenceUrl
+      ? '保持原图商品、构图、拍摄角度和已有文字不变，只优化背景、光线与整体质感，生成干净的商业成片。'
+      : '');
+  const editInstructionEn =
+    brief.editInstructionEn ||
+    (brief.referenceUrl
+      ? 'Keep the product, composition, camera angle and existing copy unchanged; improve only the background, lighting and overall finish into a clean commercial image.'
+      : '');
+  const editBlockZh =
+    editRequested && editInstructionZh
+      ? `【原图修改】以用户提供的原图为唯一依据，严格保留原图中的商品结构、比例、颜色、材质、logo、包装文字、拍摄角度、主体位置和已有文字。只执行以下修改：${editInstructionZh}。未提到的区域保持不变，不重新设计商品，不添加不存在的配件。${brief.referenceUrl ? '参考图优先级高于文字描述。' : ''}`
+      : '';
+  const editBlockEn =
+    editRequested && editInstructionEn
+      ? `IMAGE EDIT: Use the supplied reference image as the only source of truth. Preserve its product structure, scale, colour, material, logo, packaging copy, camera angle, subject position and any existing typography. Apply only this change: ${editInstructionEn} Leave everything else untouched. Do not redesign the product or add parts that do not exist.${brief.referenceUrl ? ' The reference image takes priority over the written description.' : ''}`
+      : '';
   const aspect = brief.aspect;
   const aspectInfo = ASPECT_DESC[aspect] || ASPECT_DESC['1:1'];
   const benefitZh = brief.sellingPoints.length
@@ -714,6 +737,7 @@ function buildPlan({
   const promptZh = [
     `【画面任务】${roleLineZh}为${brief.brandName ? `「${brief.brandName}」` : ''}「${brief.productName}」制作一张面向${PLATFORMS[brief.platform].nameZh}的${script.titleZh}。`,
     `【商品锁定】严格保持「${brief.productName}」的真实外形、比例、颜色、材质、logo 位置与包装文字；不改变结构，不增加不存在的配件、赠品或版本。${brief.referenceUrl ? '以用户提供的参考图为唯一商品依据，任何细节冲突时以参考图为准。' : ''}`,
+    editBlockZh,
     `【卖点转译】用可见的画面线索表达这些卖点：${benefitZh}。重点线索：${visualCues.map((cue) => cue.zh).join('；')}。不要凭空添加数据、认证、奖章或效果对比。`,
     `【场景与叙事】${sceneZh}。${platformNoteZh}${brief.audience ? `整体气质面向${brief.audience}。` : ''}`,
     `【构图与镜头】${compositionZh}。${cameraZh}。${modelPresencePhrase(brief.modelPresence).zh}。`,
@@ -729,6 +753,7 @@ function buildPlan({
   const promptEn = [
     `TASK: ${roleLineEn} Brand: ${brief.brandName || 'not specified'}. Product: ${brief.productNameEn || brief.productName}. Platform: ${PLATFORMS[brief.platform].nameEn}.`,
     `PRODUCT LOCK: Preserve the exact shape, scale, colour, material, logo placement and packaging copy of ${brief.productNameEn || brief.productName}. Do not redesign it or add parts, gifts or variants that do not exist.${brief.referenceUrl ? ' Use the supplied reference image as the only source of product truth; the reference wins over any conflict.' : ''}`,
+    editBlockEn,
     `SUBJECT & BENEFITS: Make these benefits visible: ${benefitEn}. Visual cues: ${visualCues.map((cue) => cue.en).join('; ')}. Never invent data, certificates, medals or before/after claims.`,
     `SCENE: ${sceneEn}.${brief.audienceEn || brief.audience ? ` The mood is for ${brief.audienceEn || 'the target audience'}.` : ''} ${platformNoteEn}`,
     `COMPOSITION & CAMERA: ${compositionEn}. ${cameraEn}. ${modelPresencePhrase(brief.modelPresence).en}.`,
@@ -760,7 +785,7 @@ function buildPlan({
     visualFocusZh: visualCues.map((cue) => cue.zh).join('；'),
     textMode: brief.textMode,
     generation: {
-      mode: brief.referenceUrl ? 'edit' : 'generate',
+      mode: editRequested ? 'edit' : 'generate',
       aspectRatio: aspect,
       size,
       model: brief.model,
@@ -783,6 +808,11 @@ function buildNegative(brief, workflow) {
   } else {
     zh.push('文字', '字母', '数字', '徽章');
     en.push('text', 'letters', 'numbers', 'badges');
+  }
+
+  if (brief.editInstruction || brief.editInstructionEn || brief.referenceUrl) {
+    zh.push('改变未指定区域', '重新设计商品', '移动主体', '改变已有文字');
+    en.push('changing unrequested areas', 'redesigning the product', 'moving the subject', 'altering existing copy');
   }
 
   const custom = brief.negativeCustom
@@ -864,6 +894,21 @@ function scoreBrief(brief, workflow, category, compliance, translatedBenefits) {
       id: 'en-scene',
       impact: 'bilingual',
       zh: '自定义中文场景不会逐字进入英文提示词；需要精确同步时补充英文场景。'
+    });
+  }
+  if ((brief.editInstruction || brief.editInstructionEn) && !brief.referenceUrl) {
+    clarity -= 5;
+    tips.push({
+      id: 'edit-no-url',
+      impact: 'edit',
+      zh: '原图修改需要 Flux Art 可访问的公网 HTTPS 图片 URL。当前只有提示词，无法直接提交 edit 任务。'
+    });
+  }
+  if (brief.referenceUrl && !brief.editInstruction && !brief.editInstructionEn) {
+    tips.push({
+      id: 'edit-instruction',
+      impact: 'edit',
+      zh: '已提供参考图，但没有写修改要求；建议明确“只改背景/光线/局部”，避免模型重绘商品。'
     });
   }
   clarity = Math.max(40, clarity);
@@ -986,9 +1031,14 @@ function buildSystemPrompt(brief, workflow, category) {
     '',
     `当前任务：为品牌「${brief.brandName || '未提供品牌名'}」的商品「${brief.productName}」制作${workflow.nameZh}，面向${PLATFORMS[brief.platform].nameZh}，画幅 ${brief.aspect}。`,
     `商品品类：${category.nameZh}。核心卖点：${brief.sellingPoints.join('；') || category.fallbackBenefitZh}。`,
+    brief.editInstruction
+      ? `这是原图修改任务：${brief.editInstruction}。必须保留原图中的商品结构、颜色、logo、包装文字、拍摄角度、主体位置和已有文字；只改变指定内容，未提到的区域保持不变。`
+      : '',
     brief.offer ? `活动信息：${brief.offer}。只能使用真实活动信息，不得改写价格或虚构赠品。` : '未提供活动信息，不要自行编造折扣、赠品或限时。',
     `输出要求：先给一段可直接粘贴到豆包的中文提示词（不超过 700 字），再给两个同风格变体方向、负面元素清单和建议的迭代顺序。不要输出解释性寒暄。`
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 function buildDoubaoMessage(brief, workflow, category, mainPrompt) {
@@ -1004,6 +1054,7 @@ function buildDoubaoMessage(brief, workflow, category, mainPrompt) {
     `【目标人群】${brief.audience || '未提供'}`,
     `【活动信息】${brief.offer || '不编造促销信息'}`,
     `【文字方式】${brief.textMode === 'in-image' ? '画面内生成文字，需逐字校对' : brief.textMode === 'overlay' ? '画面不生成文字，后期叠加' : '不要文字'}`,
+    brief.editInstruction ? `【原图修改】${brief.editInstruction}（只改指定内容，保留商品结构与已有文字）` : '',
     '',
     '【当前主提示词】',
     mainPrompt,
@@ -1042,6 +1093,12 @@ function buildStructuredJson(brief, workflow, assembly) {
         modelPresence: brief.modelPresence
       },
       copy: assembly.planCopy,
+      edit: {
+        requested: Boolean(brief.editInstruction || brief.editInstructionEn || brief.referenceUrl),
+        instructionZh: brief.editInstruction || null,
+        instructionEn: brief.editInstructionEn || null,
+        referenceUrl: brief.referenceUrl || null
+      },
       output: {
         aspect: brief.aspect,
         size: brief.size,
@@ -1141,16 +1198,33 @@ export function optimize(input) {
   const structuredJson = buildStructuredJson(brief, workflow, assembly);
   const campaignNote = offerCampaignNote(brief, campaign);
   const copyZones = copyZone;
+  const editRequested = Boolean(
+    brief.editInstruction || brief.editInstructionEn || brief.referenceUrl
+  );
+  const editReady = Boolean(brief.referenceUrl);
+  const editInstructionZh =
+    brief.editInstruction ||
+    (brief.referenceUrl
+      ? '保持原图商品、构图、拍摄角度和已有文字不变，只优化背景、光线与整体质感。'
+      : '');
+  const editInstructionEn =
+    brief.editInstructionEn ||
+    (brief.referenceUrl
+      ? 'Keep the product, composition, camera angle and existing copy unchanged; improve only the background, lighting and overall finish.'
+      : '');
 
   const recommended = {
     model: brief.model,
     size,
     aspectRatio: aspect,
-    mode: brief.referenceUrl ? 'edit' : 'generate',
+    mode: editRequested ? 'edit' : 'generate',
     imageUrls: brief.referenceUrl ? [brief.referenceUrl] : [],
     textInImage: brief.textMode === 'in-image',
-    reasonZh:
-      brief.textMode === 'in-image'
+    reasonZh: editRequested
+      ? editReady
+        ? '原图修改任务：优先选择支持 edit 的模型，用公网原图作为参考，只改变指定内容并保留商品结构。'
+        : '原图修改提示词已生成，但还缺少 Flux Art 可访问的公网 HTTPS 原图。请先部署/配置 PUBLIC_BASE_URL，或粘贴已有公网图片 URL。'
+      : brief.textMode === 'in-image'
         ? '画面内有文字时，优先选择文字渲染更稳的 GPT Image 2.6 Flare / GPT Image 2 系列，并保留人工逐字校对。'
         : '当前推荐以商业质感与版式稳定性为先；可在出图工坊切换到 Seedream、Nano Banana 等模型做 A/B 对比。',
     noteZh: '创建任务即可能扣除 Flux Art 积分；请先用 1K 小样验证提示词，再升级到 2K/4K 交付。'
@@ -1209,6 +1283,16 @@ export function optimize(input) {
       noteZh: copyZones.zh,
       noteEn: copyZones.en
     },
+    edit: {
+      requested: editRequested,
+      ready: editReady,
+      instructionZh: editInstructionZh || null,
+      instructionEn: editInstructionEn || null,
+      referenceUrl: brief.referenceUrl || null,
+      noteZh: editReady
+        ? 'edit 模式已就绪：Flux Art 会读取公网原图，并按修改要求保留未指定区域。'
+        : '缺少公网 HTTPS 原图：上传图仅本地预览，或尚未配置 PUBLIC_BASE_URL。'
+    },
     prompts: {
       doubaoZh: main.promptZh,
       fluxEn: main.promptEn,
@@ -1227,7 +1311,9 @@ export function optimize(input) {
       copyAnchorsEn: workflow.layoutEn,
       referenceRuleZh: brief.referenceUrl
         ? '已提供参考图：生成时使用 edit 模式，并在提示词中声明以参考图为唯一商品依据。'
-        : '如需更强一致性，先生成 01，再把结果图片的公网 HTTPS 地址作为后续帧的参考图。'
+        : editRequested
+          ? '原图修改任务还缺公网 HTTPS 原图；请部署/配置 PUBLIC_BASE_URL，或粘贴已有公网图片地址。'
+          : '如需更强一致性，先生成 01，再把结果图片的公网 HTTPS 地址作为后续帧的参考图。'
     },
     compliance,
     score,
@@ -1239,6 +1325,11 @@ export function optimize(input) {
       costZh: 'Flux Art 任务创建后按模型与参数扣积分；失败退款以 API 返回的 usage 字段为准。',
       legalZh: '合规检查是初筛，不构成法律意见。',
       campaignNoteZh: campaignNote,
+      editZh: editRequested
+        ? editReady
+          ? '原图修改已就绪。建议先用 1K 小样验证“未指定区域是否保持不变”，再放大。'
+          : '原图修改提示词已生成，但缺少公网 HTTPS 原图，暂时无法直接提交 Flux Art edit 任务。'
+        : '如需修改已有图片，可上传原图并填写“只改背景/光线/局部”的要求。',
       seriesZh:
         workflow.id === 'series' || workflow.id === 'detail'
           ? '系列一致性来自约束，不是模型的记忆：固定视觉 DNA、固定镜头高度、固定光向，必要时使用参考图 edit 模式。'
@@ -1250,7 +1341,9 @@ export function optimize(input) {
       size,
       textMode: brief.textMode,
       copyLanguage: brief.copyLanguage,
-      referenceUrl: brief.referenceUrl || null
+      referenceUrl: brief.referenceUrl || null,
+      editRequested,
+      editReady
     }
   };
 }

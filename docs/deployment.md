@@ -40,6 +40,65 @@ docker run --rm -p 8787:8787 --env-file .env shangtu-studio
 
 镜像以非 root 的 `node` 用户运行，并包含 `HEALTHCHECK`。
 
+<a id="image-edit"></a>
+
+## 图片上传与原图修改（image-edit）
+
+Flux Art 的 `image_urls` 必须是**公网 HTTPS、模型可访问**的地址。因此“上传原图 → edit 出图”能否直接工作，取决于服务端是否能给出公网图片地址。
+
+### 公网部署（推荐）
+
+如果应用本身就在 `https://studio.example.com`：
+
+```bash
+PUBLIC_BASE_URL=https://studio.example.com
+APP_ORIGIN=https://studio.example.com
+```
+
+上传后服务端会返回：
+
+```text
+https://studio.example.com/api/uploads/<random-token>
+```
+
+这个地址会被写入 Flux Art 的 `image_urls`。反向代理需要允许上传请求体：
+
+```nginx
+client_max_body_size 15m;
+```
+
+### 本地 + HTTPS 隧道
+
+本地 `http://127.0.0.1:8790` 无法被 Flux Art 访问。可以把本地端口通过 HTTPS 隧道暴露：
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:8790
+```
+
+拿到类似 `https://random-words.trycloudflare.com` 的地址后，在 `.env`：
+
+```bash
+PUBLIC_BASE_URL=https://random-words.trycloudflare.com
+```
+
+重启应用。此时上传会生成公网 URL，Flux Art 可以读取。注意隧道是临时的、地址会变化，且它会让上传图片在有效期内通过公网可访问（token 不可猜测，但不是私密存储）。
+
+### 不配置公网地址
+
+- 上传：可预览。
+- 提示词：可生成完整的 `IMAGE EDIT` 中英指令。
+- 出图工坊：会阻止直接提交 edit 任务，并提示配置 `PUBLIC_BASE_URL` 或粘贴已有公网 URL。
+- 仍可复制提示词到 Flux Art 网页版手动上传原图。
+
+### 上传存储
+
+- 只接受 JPEG / PNG / WebP，校验文件魔数。
+- 内存存储，不写磁盘，默认 1 小时过期。
+- 默认单文件 10MB、总量 64MB、最多 20 个。
+- 多实例部署时上传只存在接收请求的实例；公网 URL 访问另一实例会 404。需要 sticky session 或共享存储（当前版本未内置）。
+- 服务重启后上传丢失。
+- 敏感商品图请先评估是否允许通过公网 token URL 短期访问。
+
 ## Render / Railway / Fly.io
 
 通用设置：
@@ -59,6 +118,7 @@ docker run --rm -p 8787:8787 --env-file .env shangtu-studio
 FLUX_ART_API_KEY=fa_live_...
 HOST=0.0.0.0
 APP_ORIGIN=https://your-app.example.com
+PUBLIC_BASE_URL=https://your-app.example.com
 ALLOW_CLIENT_KEY=false
 RATE_LIMIT_PER_MIN=120
 ```
@@ -72,7 +132,7 @@ server {
   listen 443 ssl http2;
   server_name studio.example.com;
 
-  client_max_body_size 2m;
+  client_max_body_size 15m;
 
   location / {
     proxy_pass http://127.0.0.1:8787;
@@ -106,6 +166,11 @@ server {
 | `FLUX_ART_API_KEY` | 空 | 服务端 Key，推荐 |
 | `FLUX_ART_BASE_URL` | `https://open-api.flux-art.net` | API 源站 |
 | `DEFAULT_FLUX_MODEL` | `gpt-image-2.6-flare` | UI 默认模型，实时目录优先 |
+| `PUBLIC_BASE_URL` | 空 | 上传图的公网 HTTPS origin，用于 Flux Art `image_urls` |
+| `UPLOAD_TTL_SECONDS` | `3600` | 上传图有效期 |
+| `MAX_UPLOAD_BYTES` | `10485760` | 单张上传上限 |
+| `UPLOAD_MAX_TOTAL_BYTES` | `67108864` | 上传内存总上限 |
+| `UPLOAD_MAX_ITEMS` | `20` | 最多保留上传数量 |
 | `ALLOW_CLIENT_KEY` | `true` | 是否允许浏览器临时 Key |
 | `CORS_ORIGINS` | 空 | 逗号分隔的跨域白名单；默认同源 |
 | `RATE_LIMIT_PER_MIN` | `120` | 每 IP 每分钟 API 请求上限 |

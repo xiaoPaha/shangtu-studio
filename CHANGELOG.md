@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented here.
 
+## [1.1.0] — 2026-12-05
+
+### Added
+
+- 原图修改：上传 JPG/PNG/WebP，六种修改预设，中文 + English edit instruction。
+- 原图修改会生成独立 `IMAGE EDIT` 提示词段、edit 负面词、`edit.ready` 就绪状态。
+- `POST /api/uploads` 与 `GET /api/uploads/:token`：内存存储、魔数校验、TTL、不可猜测 URL。
+- 公网原图 URL 支持：配置 `PUBLIC_BASE_URL` 后自动生成 Flux Art 可读取的 `image_urls`。
+- 玩具潮玩品类：积木、毛绒、手办、模型；独立材质/场景/光向/安全合规预设与示例简报。
+- 新增玩具展示资产；演示 chips 增加「玩具」。
+- 浏览器端严格阻止“只有本地预览却提交 edit”的误操作，并给出部署/公网 URL 指引。
+- 测试覆盖上传 API、原图修改提示词、玩具品类、edit 负面词与 readiness。
+
+### Changed
+
+- 版本升级到 1.1.0；OpenAPI 增加 uploads 路径与 edit schema 字段。
+- 部署文档增加公网图片、Cloudflare Tunnel、反向代理上传体积与内存存储说明。
+
 ## [1.0.0] — 2026-12-05
 
 ### Added

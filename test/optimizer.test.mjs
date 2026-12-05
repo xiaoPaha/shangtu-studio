@@ -162,6 +162,62 @@ test('reference image switches generation to edit mode', () => {
   assert.match(result.plans[0].promptZh, /参考图为唯一商品依据/);
 });
 
+test('image-edit instruction is injected into both prompts and gates readiness', () => {
+  const result = optimize(
+    brief({
+      workflow: 'scene',
+      referenceUrl: 'https://cdn.example.com/existing.jpg',
+      editInstruction: '只把背景换成浅米色摄影棚，保留商品、构图和已有文字。',
+      editInstructionEn: 'Replace only the background with a light beige studio sweep; keep the product, composition and existing copy.'
+    })
+  );
+  assert.equal(result.recommended.mode, 'edit');
+  assert.equal(result.edit.ready, true);
+  assert.equal(result.edit.requested, true);
+  assert.equal(result.edit.referenceUrl, 'https://cdn.example.com/existing.jpg');
+  assert.match(result.plans[0].promptZh, /【原图修改】/);
+  assert.match(result.plans[0].promptZh, /浅米色摄影棚/);
+  assert.match(result.plans[0].promptZh, /未提到的区域保持不变/);
+  assert.match(result.plans[0].promptEn, /IMAGE EDIT/);
+  assert.match(result.plans[0].promptEn, /light beige studio sweep/);
+  assert.match(result.plans[0].negativeZh, /改变未指定区域/);
+  assert.equal(result.meta.editReady, true);
+
+  const noPublic = optimize(
+    brief({
+      workflow: 'scene',
+      referenceUrl: '',
+      editInstruction: '只改背景',
+      editInstructionEn: 'Change only the background.'
+    })
+  );
+  assert.equal(noPublic.recommended.mode, 'edit');
+  assert.equal(noPublic.edit.ready, false);
+  assert.ok(noPublic.score.tips.some((tip) => tip.id === 'edit-no-url'));
+});
+
+test('toy category produces toy-specific visual direction and compliance', () => {
+  const result = optimize(
+    brief({
+      category: 'toys',
+      workflow: 'promo',
+      productName: '森屿木制彩虹叠叠乐',
+      productNameEn: 'Forest Isle Wooden Rainbow Stacker',
+      brandName: 'FOREST ISLE',
+      style: 'playful-craft',
+      sellingPoints: ['原木打磨，无毛刺', '6 色渐变叠环'],
+      sellingPointsEn: ['smooth sanded natural wood', 'six-colour gradient rings'],
+      audience: '年轻家庭',
+      offer: '新品首发'
+    })
+  );
+  assert.equal(result.category.id, 'toys');
+  assert.equal(result.category.nameZh, '玩具潮玩');
+  assert.match(result.plans[0].promptZh, /ABS 积木|原木|短毛绒/);
+  assert.ok(result.compliance.flags.some((flag) => flag.id === 'category-note'));
+  assert.match(result.plans[0].promptZh, /玩具|叠叠乐/);
+});
+
 test('invalid briefs raise OptimizeError with field details', () => {
   assert.throws(() => optimize({}), OptimizeError);
   assert.throws(

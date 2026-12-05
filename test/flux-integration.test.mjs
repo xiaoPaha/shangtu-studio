@@ -67,7 +67,8 @@ before(async () => {
       fluxBaseUrl: 'https://open-api.flux-art.net',
       allowClientKey: false,
       rateLimitPerMin: 1000,
-      assetSecret: 'integration-test-secret'
+      assetSecret: 'integration-test-secret',
+      publicBaseUrl: 'https://studio.example.com'
     }
   });
   server = app.server;
@@ -132,6 +133,44 @@ test('full proxy flow: models → create → poll → signed image', async () =>
   const bytes = Buffer.from(await imageResponse.arrayBuffer());
   assert.equal(bytes.length, PNG.length);
   assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+});
+
+test('uploaded public image becomes image_urls for an edit task', async () => {
+  const pngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nK0AAAAASUVORK5CYII=';
+  const uploadResponse = await REAL_FETCH(`${base}/api/uploads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      filename: 'existing.png',
+      mimeType: 'image/png',
+      dataUrl: `data:image/png;base64,${pngBase64}`
+    })
+  });
+  assert.equal(uploadResponse.status, 201);
+  const upload = (await uploadResponse.json()).upload;
+  assert.equal(upload.publicReady, true);
+
+  const generateResponse = await REAL_FETCH(`${base}/api/flux/generate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: 'gpt-image-2.6-flare',
+      mode: 'edit',
+      prompt: 'Keep the product and change only the background to a beige studio.',
+      imageUrls: [upload.publicUrl],
+      aspectRatio: '1:1'
+    })
+  });
+  assert.equal(generateResponse.status, 202);
+  const generationCall = upstreamCalls
+    .filter((call) => call.url.endsWith('/images/generations'))
+    .at(-1);
+  assert.ok(generationCall);
+  const body = JSON.parse(generationCall.options.body);
+  assert.equal(body.mode, 'edit');
+  assert.deepEqual(body.image_urls, [upload.publicUrl]);
+  assert.match(body.image_urls[0], /^https:\/\/studio\.example\.com\/api\/uploads\//);
 });
 
 test('client key is rejected when ALLOW_CLIENT_KEY is false', async () => {

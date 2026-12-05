@@ -38,7 +38,10 @@ const state = {
   libraryVisible: 9,
   dirty: false,
   composer: null,
-  toastTimer: null
+  toastTimer: null,
+  uploaded: null,
+  uploadBusy: false,
+  uploadError: ''
 };
 
 const els = {};
@@ -59,13 +62,38 @@ const TEXT_MODE_LABEL = {
   none: '完全无文字'
 };
 
+const EDIT_PRESETS = {
+  background: {
+    zh: '保持原图商品结构、构图、光线方向和所有已有文字完全不变，只把背景替换为干净的浅米色无缝摄影棚背景，保留自然接触阴影。',
+    en: 'Keep the product structure, composition, light direction and all existing copy exactly unchanged. Replace only the background with a clean, seamless light-beige studio sweep, preserving the natural contact shadow.'
+  },
+  scene: {
+    zh: '保持原图商品结构、拍摄角度和已有文字不变，只把环境替换为目标场景，并保留原图主光方向；不要改变商品颜色、logo 与包装文字。',
+    en: 'Keep the product structure, camera angle and existing copy unchanged. Replace only the environment with the target scene, preserve the original key-light direction, and do not change product colour, logo or packaging copy.'
+  },
+  lighting: {
+    zh: '保持商品、构图、背景和已有文字不变，只把光线调整为左前柔和窗光，色温约 5200K，阴影更柔，不改变商品本身的颜色。',
+    en: 'Keep the product, composition, background and existing copy unchanged. Change only the lighting to soft front-left window light at about 5200K, with softer shadows; do not shift the product colour.'
+  },
+  color: {
+    zh: '保持商品结构、构图、光线和已有文字不变，只调整画面主色调与背景色，商品本身的颜色、logo 和包装文字不变。',
+    en: 'Keep product structure, composition, lighting and existing copy unchanged. Adjust only the overall colour grade and background colour; the product colour, logo and packaging copy must stay identical.'
+  },
+  local: {
+    zh: '只修改原图中指定的局部区域：____。其余商品、文字、构图和背景保持不变，不改变未指定区域。',
+    en: 'Change only this local area of the original image: ____. Keep the rest of the product, copy, composition and background untouched; do not alter unrequested areas.'
+  },
+  custom: { zh: '', en: '' }
+};
+
 const CATEGORY_PRODUCT = {
   digital: '/assets/product-headphones.svg',
   home: '/assets/product-candle.svg',
   food: '/assets/product-candle.svg',
   gift: '/assets/product-candle.svg',
   maternal: '/assets/product-candle.svg',
-  appliance: '/assets/product-candle.svg'
+  appliance: '/assets/product-candle.svg',
+  toys: '/assets/product-toy.svg'
 };
 
 const DEFAULT_PALETTES = {
@@ -101,13 +129,26 @@ function cacheEls() {
     'audience-en',
     'offer-en',
     'scene-en',
-    'reference-url',
     'headline',
     'subheadline',
     'badge',
     'cta',
     'size',
     'negative-custom',
+    'upload-dropzone',
+    'image-upload',
+    'upload-empty',
+    'upload-preview',
+    'upload-preview-img',
+    'upload-status',
+    'upload-status-text',
+    'upload-remove',
+    'edit-preset',
+    'edit-instruction',
+    'edit-instruction-en',
+    'reference-url',
+    'result-edit-badge',
+    'edit-readiness',
     'optimize-btn',
     'strategy-workflow',
     'strategy-poster',
@@ -214,6 +255,184 @@ function scrollToElement(element) {
   element.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('浏览器无法读取这个文件。'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function setUploadStatus(kind, text) {
+  const status = els['upload-status'];
+  if (!status) return;
+  status.classList.remove('is-ready', 'is-warning', 'is-error', 'is-loading');
+  if (kind === 'ready') status.classList.add('is-ready');
+  else if (kind === 'warning') status.classList.add('is-warning');
+  else if (kind === 'error') status.classList.add('is-error');
+  else if (kind === 'loading') status.classList.add('is-loading');
+  if (els['upload-status-text']) els['upload-status-text'].textContent = text;
+}
+
+function updateUploadStatus() {
+  const removeButton = els['upload-remove'];
+  if (removeButton) removeButton.classList.toggle('is-hidden', !state.uploaded);
+  const preview = els['upload-preview'];
+  const empty = els['upload-empty'];
+  if (state.uploaded) {
+    preview?.classList.remove('is-hidden');
+    empty?.classList.add('is-hidden');
+    if (els['upload-preview-img'] && !els['upload-preview-img'].src) {
+      els['upload-preview-img'].src = state.uploaded.previewUrl || '';
+    }
+  } else if (!state.uploadBusy) {
+    preview?.classList.add('is-hidden');
+    empty?.classList.remove('is-hidden');
+  }
+
+  if (state.uploadBusy) {
+    setUploadStatus('loading', '正在上传到本地服务；原图只存于内存，不会写入 Git 仓库。');
+    return;
+  }
+  if (state.uploadError) {
+    setUploadStatus('error', state.uploadError);
+    return;
+  }
+  if (state.uploaded?.publicUrl) {
+    setUploadStatus('ready', '已生成公网地址，可直接用于 Flux Art edit；上传图会在 1 小时后过期。');
+    return;
+  }
+  if (/^https:\/\//i.test(readValue('reference-url'))) {
+    setUploadStatus('ready', '已填写公网原图 URL，生成时会使用 edit 模式。');
+    return;
+  }
+  if (state.uploaded) {
+    setUploadStatus(
+      'warning',
+      '本地预览已就绪。Flux Art 需要公网 HTTPS 原图；当前未配置 PUBLIC_BASE_URL，暂时无法直接提交 edit。部署到公网或在上方填入公网 URL 即可。'
+    );
+    return;
+  }
+  if (state.meta?.app?.uploadPublicReady) {
+    setUploadStatus(
+      'info',
+      `可选：上传已有图片。公网地址已配置（${state.meta.app.uploadPublicHost || 'HTTPS'}），上传后可直接用于 Flux Art edit。`
+    );
+    return;
+  }
+  setUploadStatus(
+    'info',
+    '可选：上传已有图片，或填写公网原图 URL。上传图只存于服务端内存，并会在 1 小时后过期。'
+  );
+}
+
+function applyEditPreset(preset) {
+  const config = EDIT_PRESETS[preset];
+  if (!config || preset === 'custom') {
+    if (els['edit-preset']) els['edit-preset'].value = 'custom';
+    return;
+  }
+  if (els['edit-instruction']) els['edit-instruction'].value = config.zh;
+  if (els['edit-instruction-en']) els['edit-instruction-en'].value = config.en;
+  if (els['edit-preset']) els['edit-preset'].value = preset;
+  markDirty();
+}
+
+async function handleImageFile(file) {
+  if (!file || state.uploadBusy) return;
+  const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  if (!allowed.has(file.type)) {
+    showToast('仅支持 JPG / PNG / WebP 图片。', 'error');
+    return;
+  }
+  const maxBytes = state.meta?.app?.maxUploadBytes || 10 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    showToast(`图片不能超过 ${Math.round(maxBytes / 1024 / 1024)}MB。`, 'error');
+    return;
+  }
+
+  state.uploadBusy = true;
+  state.uploadError = '';
+  if (els['upload-dropzone']) els['upload-dropzone'].classList.add('is-busy');
+  setUploadStatus('loading', '正在读取并上传原图…');
+  let dataUrl;
+  try {
+    dataUrl = await readFileAsDataUrl(file);
+    const preview = els['upload-preview'];
+    const empty = els['upload-empty'];
+    if (els['upload-preview-img']) els['upload-preview-img'].src = dataUrl;
+    preview?.classList.remove('is-hidden');
+    empty?.classList.add('is-hidden');
+    const result = await api.upload({
+      filename: file.name,
+      mimeType: file.type,
+      dataUrl
+    });
+    const upload = result.upload;
+    state.uploaded = upload;
+    if (els['upload-preview-img'] && upload.previewUrl) {
+      els['upload-preview-img'].src = upload.previewUrl;
+    }
+    if (upload.publicUrl && els['reference-url']) {
+      els['reference-url'].value = upload.publicUrl;
+    }
+    if (!els['edit-instruction'].value && !els['edit-instruction-en'].value) {
+      applyEditPreset('background');
+    }
+    state.uploadBusy = false;
+    updateUploadStatus();
+    markDirty();
+    showToast(
+      upload.publicReady
+        ? '原图已上传，并生成公网参考地址。'
+        : '原图已上传，本地预览可用；当前需要公网 URL 才能直接编辑出图。'
+    );
+  } catch (error) {
+    state.uploadBusy = false;
+    state.uploaded = null;
+    state.uploadError = error.message || '上传失败。';
+    if (els['upload-preview-img']) els['upload-preview-img'].removeAttribute('src');
+    els['upload-preview']?.classList.add('is-hidden');
+    els['upload-empty']?.classList.remove('is-hidden');
+    setUploadStatus('error', error.message || '上传失败。');
+    showToast(error.message || '上传失败。', 'error');
+  } finally {
+    state.uploadBusy = false;
+    els['upload-dropzone']?.classList.remove('is-busy');
+    if (els['image-upload']) els['image-upload'].value = '';
+    updateUploadStatus();
+  }
+}
+
+function clearUploadState({ silent = false, clearReference = false } = {}) {
+  const oldPublicUrl = state.uploaded?.publicUrl;
+  state.uploaded = null;
+  state.uploadError = '';
+  if (els['upload-preview-img']) els['upload-preview-img'].removeAttribute('src');
+  els['upload-preview']?.classList.add('is-hidden');
+  els['upload-empty']?.classList.remove('is-hidden');
+  if (
+    els['reference-url'] &&
+    (clearReference || (oldPublicUrl && els['reference-url'].value === oldPublicUrl))
+  ) {
+    els['reference-url'].value = '';
+  }
+  if (els['edit-instruction']) els['edit-instruction'].value = '';
+  if (els['edit-instruction-en']) els['edit-instruction-en'].value = '';
+  if (els['edit-preset']) els['edit-preset'].value = 'custom';
+  updateUploadStatus();
+  if (!silent) {
+    markDirty();
+    showToast('已移除原图与修改要求。');
+  }
+}
+
+function removeUpload() {
+  if (state.uploadBusy) return;
+  clearUploadState();
+}
+
 function setOptions(select, items, labelFn, valueKey = 'id') {
   if (!select) return;
   select.innerHTML = '';
@@ -287,8 +506,12 @@ function sellingPointsEn() {
 function applyDemo(demoId, { silent = false } = {}) {
   const demo = state.meta?.demoBriefs.find((item) => item.id === demoId);
   if (!demo) return;
+  if (state.uploadBusy) {
+    showToast('原图仍在上传，请稍后再载入示例。', 'error');
+    return;
+  }
+  clearUploadState({ silent: true, clearReference: true });
   const brief = demo.brief;
-
   const values = {
     'product-name': brief.productName,
     'brand-name': brief.brandName,
@@ -312,7 +535,9 @@ function applyDemo(demoId, { silent = false } = {}) {
     'audience-en': brief.audienceEn,
     'offer-en': brief.offerEn,
     'scene-en': brief.sceneEn,
-    'reference-url': brief.referenceUrl,
+    'reference-url': brief.referenceUrl || '',
+    'edit-instruction': brief.editInstruction || '',
+    'edit-instruction-en': brief.editInstructionEn || '',
     headline: brief.headline,
     subheadline: brief.subheadline,
     badge: brief.badge,
@@ -335,6 +560,7 @@ function applyDemo(demoId, { silent = false } = {}) {
   state.dirty = Boolean(state.result);
   updateWorkflowSelection();
   updateStrategy();
+  updateUploadStatus();
   if (!silent) showToast(`已载入「${demo.labelZh}」示例简报`);
 }
 
@@ -447,6 +673,7 @@ function updateStrategy() {
   els['strategy-text-mode'].textContent = TEXT_MODE_LABEL[textMode] || textMode;
   els['strategy-hint'].textContent = WORKFLOW_HINTS[workflow.id] || '';
   els['strategy-poster'].dataset.workflow = workflow.id;
+  els['strategy-poster'].dataset.category = category.id;
   els['strategy-product'].src = CATEGORY_PRODUCT[category.id] || '/assets/product-serum.svg';
 
   const customColors = parseHexColors(readValue('brand-colors'));
@@ -509,7 +736,9 @@ function collectBrief() {
     textMode: els['text-mode'].value,
     copyLanguage: checkedCopyLanguage(),
     negativeCustom: readValue('negative-custom'),
-    referenceUrl: readValue('reference-url')
+    referenceUrl: readValue('reference-url') || state.uploaded?.publicUrl || '',
+    editInstruction: readValue('edit-instruction'),
+    editInstructionEn: readValue('edit-instruction-en')
   };
 }
 
@@ -569,6 +798,14 @@ function renderOutput(shouldScroll = false) {
   els['result-deliverable'].textContent = result.summary.deliverableZh;
   els['result-title'].textContent = result.summary.titleZh;
   els['result-direction'].textContent = result.summary.directionZh;
+  if (els['result-edit-badge']) {
+    const edit = result.edit;
+    els['result-edit-badge'].hidden = !edit?.requested;
+    if (edit?.requested) {
+      els['result-edit-badge'].textContent = edit.ready ? '原图修改 · 就绪' : '原图修改 · 缺公网图';
+      els['result-edit-badge'].classList.toggle('warn', !edit.ready);
+    }
+  }
 
   animateScore(result.score.total);
   els['strategy-score'].textContent = result.score.total;
@@ -960,7 +1197,18 @@ function clearKey() {
 
 function referenceForGeneration() {
   const url = els['reference-url-output'].value.trim() || state.result?.brief?.referenceUrl || '';
-  if (!url) return '';
+  if (!url) {
+    if (state.result?.edit?.requested) {
+      const message =
+        state.uploaded && !state.uploaded.publicUrl
+          ? '上传图目前只有本地预览。Flux Art 需要公网 HTTPS 原图：请部署/配置 PUBLIC_BASE_URL，或粘贴已有公网图片 URL。'
+          : '原图修改需要公网 HTTPS 原图 URL。请在上传区或出图区填入可被 Flux Art 访问的地址。';
+      showToast(message, 'error');
+      els['reference-url-output']?.focus();
+      return null;
+    }
+    return '';
+  }
   if (!/^https:\/\//i.test(url)) {
     showToast('参考图必须是公网 HTTPS 地址。', 'error');
     els['reference-url-output'].focus();
@@ -1184,6 +1432,29 @@ function stopGeneration() {
   state.gen.controller?.abort();
 }
 
+function updateEditReadiness() {
+  const readiness = els['edit-readiness'];
+  if (!readiness) return;
+  const edit = state.result?.edit;
+  if (!edit?.requested) {
+    readiness.classList.add('is-hidden');
+    readiness.classList.remove('is-ready');
+    return;
+  }
+  const url = els['reference-url-output']?.value.trim() || '';
+  const ready = /^https:\/\//i.test(url) || Boolean(edit.ready);
+  readiness.classList.remove('is-hidden');
+  readiness.classList.toggle('is-ready', ready);
+  readiness.textContent = ready
+    ? '原图修改已就绪：本次会用 edit 模式发送参考图，并只修改你指定的内容。'
+    : '原图修改缺少公网 HTTPS 原图：上传图目前只有本地预览，Flux Art 读不到 127.0.0.1。请配置 PUBLIC_BASE_URL / 部署到公网，或在参考图字段粘贴可访问 URL；也可以复制提示词到 Flux Art 网页版手动上传。';
+  if (els['result-edit-badge']) {
+    els['result-edit-badge'].hidden = false;
+    els['result-edit-badge'].textContent = ready ? '原图修改 · 就绪' : '原图修改 · 缺公网图';
+    els['result-edit-badge'].classList.toggle('warn', !ready);
+  }
+}
+
 function renderGenerator() {
   if (!state.result) return;
   const recommended = state.result.recommended;
@@ -1194,6 +1465,7 @@ function renderGenerator() {
   state.selectedModel = recommended.model || state.selectedModel;
   renderModelOptions();
   updateConnectionUI();
+  updateEditReadiness();
   renderGallery();
   if (!state.gallery.length) hideGenStatus();
 }
@@ -1370,6 +1642,7 @@ function bindGeneration() {
     state.selectedModel = els['model-select'].value;
     updateModelNote();
   });
+  els['reference-url-output'].addEventListener('input', updateEditReadiness);
   els['demo-compose'].addEventListener('click', composeDemo);
   els['demo-compose-2'].addEventListener('click', composeDemo);
   els['result-gallery'].addEventListener('click', (event) => {
@@ -1381,6 +1654,60 @@ function bindGeneration() {
     const reference = event.target.closest('[data-gallery-reference]');
     if (reference) setReferenceFromGallery(Number(reference.dataset.galleryReference));
   });
+}
+
+function bindUpload() {
+  const dropzone = els['upload-dropzone'];
+  const fileInput = els['image-upload'];
+  if (!dropzone || !fileInput) return;
+
+  dropzone.addEventListener('click', (event) => {
+    if (event.target === fileInput) return;
+    fileInput.click();
+  });
+  dropzone.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      fileInput.click();
+    }
+  });
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (file) handleImageFile(file);
+  });
+
+  ['dragenter', 'dragover'].forEach((type) => {
+    dropzone.addEventListener(type, (event) => {
+      event.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach((type) => {
+    dropzone.addEventListener(type, (event) => {
+      event.preventDefault();
+      dropzone.classList.remove('is-dragover');
+    });
+  });
+  dropzone.addEventListener('drop', (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (file) handleImageFile(file);
+  });
+
+  els['edit-preset'].addEventListener('change', () => {
+    applyEditPreset(els['edit-preset'].value);
+  });
+  [els['edit-instruction'], els['edit-instruction-en']].forEach((field) => {
+    field.addEventListener('input', () => {
+      if (els['edit-preset'].value !== 'custom') els['edit-preset'].value = 'custom';
+      markDirty();
+    });
+  });
+  els['reference-url'].addEventListener('input', () => {
+    state.uploadError = '';
+    updateUploadStatus();
+    markDirty();
+  });
+  els['upload-remove'].addEventListener('click', removeUpload);
 }
 
 function bindKeyDialog() {
@@ -1646,8 +1973,10 @@ async function initialize() {
   bindPlans();
   bindGeneration();
   bindKeyDialog();
+  bindUpload();
   bindLibrary();
   updateConnectionUI();
+  updateUploadStatus();
 
   try {
     const [meta, library] = await Promise.all([api.meta(), api.library()]);
@@ -1659,6 +1988,7 @@ async function initialize() {
     renderLibrary();
     applyDemo('beauty-serum', { silent: true });
     updateConnectionUI();
+    updateUploadStatus();
     if (location.hash) {
       setTimeout(() => {
         try {

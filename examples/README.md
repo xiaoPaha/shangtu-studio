@@ -75,6 +75,24 @@ The response includes `task.id` and a signed `proxyUrl`. Poll:
 curl "$BASE/api/flux/tasks/TASK_ID"
 ```
 
+## 5. Upload an existing image (image edit)
+
+`POST /api/uploads` accepts a JSON data URL and returns a preview plus, when `PUBLIC_BASE_URL` is configured, a public HTTPS URL that Flux Art can read:
+
+```bash
+curl -X POST "$BASE/api/uploads" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "filename": "existing.png",
+    "mimeType": "image/png",
+    "dataUrl": "data:image/png;base64,..."
+  }'
+```
+
+Then pass the returned `upload.publicUrl` into `referenceUrl` for `POST /api/optimize`, and into `imageUrls` with `mode: "edit"` for `POST /api/flux/generate`.
+
+On localhost without a public HTTPS origin, upload works for preview and prompt generation, but direct Flux edit is blocked. See [deployment docs](../docs/deployment.md#image-edit).
+
 ## Notes
 
 - The Flux Art API is asynchronous: `POST /images/generations` → `GET /tasks/{task_id}`.

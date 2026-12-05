@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: 商图工坊 / Shangtu Studio API
-  version: 1.0.0
+  version: 1.1.0
   summary: 豆包提示词优化、电商出图工作流与 Flux Art 任务代理
   description: |
     商图工坊把一个结构化商品简报转换为豆包可执行的中文提示词、Flux Art 可执行的英文提示词、
-    负面词、视觉 DNA、分镜脚本和合规初筛。出图通过 Flux Art OpenAPI 异步任务完成：
-    创建任务 → 轮询任务 → 代理签名图片。提示词优化、元数据和提示词库不需要 API Key。
+    负面词、视觉 DNA、分镜脚本、原图修改指令和合规初筛。出图通过 Flux Art OpenAPI 异步任务完成：
+    创建任务 → 轮询任务 → 代理签名图片。有原图时先上传，再用 `referenceUrl` / `imageUrls`
+    以 `edit` 模式做定向修改。提示词优化、元数据和提示词库不需要 API Key。
 
     **安全**：生产环境请在服务端设置 `FLUX_ART_API_KEY`，不要把 Key 写入前端或提交到 Git。
     如果服务端未配置 Key，可以按请求发送 `X-Flux-Key`（需 `ALLOW_CLIENT_KEY=true`）。
@@ -23,6 +24,8 @@ tags:
     description: 应用元数据与提示词库
   - name: Optimizer
     description: 提示词优化
+  - name: Uploads
+    description: 原图上传与公网参考图
   - name: Flux
     description: Flux Art 图片任务代理
   - name: Assets
@@ -84,6 +87,15 @@ paths:
                   apiDocs:
                     type: string
                   rateLimitPerMin:
+                    type: integer
+                  uploadPublicReady:
+                    type: boolean
+                    description: 是否已配置 Flux Art 可访问的公网 HTTPS 地址
+                  uploadPublicHost:
+                    type: string
+                  uploadTtlSeconds:
+                    type: integer
+                  maxUploadBytes:
                     type: integer
   /api/meta:
     get:
@@ -171,6 +183,101 @@ paths:
                     type: integer
                   filtered:
                     type: integer
+  /api/uploads:
+    post:
+      tags: [Uploads]
+      summary: 上传已有图片作为 edit 参考图
+      operationId: uploadReferenceImage
+      description: |
+        浏览器把文件读成 base64 data URL 后提交；服务端只接受 JPEG/PNG/WebP，
+        验证文件魔数，存储在内存中（不写磁盘），1 小时后过期。
+        如果服务端配置了 `PUBLIC_BASE_URL`（或 `APP_ORIGIN` 是公网 HTTPS），
+        会返回 Flux Art 可直接读取的 `publicUrl`。本地 `http://127.0.0.1` 只能预览，
+        不能直接作为 Flux Art 的 `image_urls`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dataUrl]
+              properties:
+                filename:
+                  type: string
+                  maxLength: 160
+                mimeType:
+                  type: string
+                  enum: [image/jpeg, image/png, image/webp]
+                dataUrl:
+                  type: string
+                  description: data:image/...;base64,...
+            examples:
+              png:
+                summary: 1×1 PNG（示意）
+                value:
+                  filename: existing-product.png
+                  mimeType: image/png
+                  dataUrl: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nK0AAAAASUVORK5CYII=
+      responses:
+        '201':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  upload:
+                    $ref: '#/components/schemas/Upload'
+                  requestId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          description: 不是受支持的图片类型
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/uploads/{token}:
+    get:
+      tags: [Uploads]
+      summary: 读取已上传图片
+      operationId: getUpload
+      description: |
+        公开、不可猜测的短期图片地址。用于本地预览；当 `PUBLIC_BASE_URL` 配置后，
+        也作为 Flux Art `image_urls` 的公网参考图地址。
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 图片二进制
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: 上传不存在或已过期
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/optimize:
     post:
       tags: [Optimizer]
@@ -443,7 +550,7 @@ components:
           maxLength: 60
         category:
           type: string
-          enum: [beauty, food, fashion, digital, home, maternal, jewelry, sports, health, gift, appliance, general]
+          enum: [beauty, food, fashion, digital, home, maternal, toys, jewelry, sports, health, gift, appliance, general]
           default: general
         workflow:
           type: string
@@ -548,7 +655,15 @@ components:
         referenceUrl:
           type: string
           format: uri
-          description: 公网 HTTPS 商品参考图；提供后推荐使用 edit 模式
+          description: 公网 HTTPS 原图/参考图；提供后推荐使用 edit 模式
+        editInstruction:
+          type: string
+          maxLength: 700
+          description: 中文原图修改要求；只描述需要改变的内容
+        editInstructionEn:
+          type: string
+          maxLength: 800
+          description: 英文原图修改要求；用于 Flux 英文提示词
         model:
           type: string
           description: 可选，覆盖推荐 Flux Art 模型 ID
@@ -592,6 +707,22 @@ components:
               $ref: '#/components/schemas/Copy'
             active:
               $ref: '#/components/schemas/Copy'
+        edit:
+          type: object
+          properties:
+            requested:
+              type: boolean
+            ready:
+              type: boolean
+              description: 是否已经有一个 Flux Art 可访问的公网 HTTPS 原图
+            instructionZh:
+              type: [string, 'null']
+            instructionEn:
+              type: [string, 'null']
+            referenceUrl:
+              type: [string, 'null']
+            noteZh:
+              type: string
         prompts:
           $ref: '#/components/schemas/Prompts'
         plans:
@@ -897,6 +1028,34 @@ components:
           type: boolean
         location:
           type: string
+    Upload:
+      type: object
+      required: [id, previewUrl, publicReady]
+      properties:
+        id:
+          type: string
+          description: 不可猜测的短期 token
+        filename:
+          type: string
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        bytes:
+          type: integer
+        createdAt:
+          type: integer
+          description: Unix epoch milliseconds
+        expiresAt:
+          type: integer
+          description: Unix epoch milliseconds
+        previewUrl:
+          type: string
+          description: 同源预览地址
+        publicUrl:
+          type: [string, 'null']
+          description: 配置 PUBLIC_BASE_URL 后返回，Flux Art 可直接读取
+        publicReady:
+          type: boolean
     Image:
       type: object
       properties:

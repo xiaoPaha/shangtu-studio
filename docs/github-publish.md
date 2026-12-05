@@ -30,7 +30,7 @@ git status
 在 `git status` 里确认 **没有 `.env`**，再提交：
 
 ```bash
-git commit -m "feat: Shangtu Studio v1.0"
+git commit -m "feat: Shangtu Studio v1.1"
 git branch -M main
 ```
 
@@ -74,8 +74,8 @@ git push -u origin main
 ## 6. 可选：发布 Release
 
 ```bash
-git tag -a v1.0.0 -m "Shangtu Studio v1.0.0"
-git push origin v1.0.0
+git tag -a v1.1.0 -m "Shangtu Studio v1.1.0"
+git push origin v1.1.0
 ```
 
 在 GitHub Releases 里附上：
