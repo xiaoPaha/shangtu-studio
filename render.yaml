@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: shangtu-studio
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: FLUX_ART_API_KEY
+        sync: false
+      - key: HOST
+        value: 0.0.0.0
+      - key: ALLOW_CLIENT_KEY
+        value: "false"
+      - key: APP_ORIGIN
+        sync: false

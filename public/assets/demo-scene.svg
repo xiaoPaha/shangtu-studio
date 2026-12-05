@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1050">
+  <defs>
+    <linearGradient id="sbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9e3d4"/>
+      <stop offset=".55" stop-color="#d8d0be"/>
+      <stop offset="1" stop-color="#b9ad96"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff9e8" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#fff9e8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f1ece1"/>
+      <stop offset="1" stop-color="#cfc5b1"/>
+    </linearGradient>
+    <linearGradient id="sglass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset=".5" stop-color="#dcece3" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#accbb9" stop-opacity=".7"/>
+    </linearGradient>
+    <linearGradient id="sliq" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9bd2b0"/>
+      <stop offset=".55" stop-color="#2d7b61"/>
+      <stop offset="1" stop-color="#0b4436"/>
+    </linearGradient>
+    <filter id="sblur"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="1400" height="1050" fill="url(#sbg)"/>
+  <rect x="880" y="0" width="520" height="760" fill="#f2ead8" opacity=".55"/>
+  <rect x="905" y="40" width="430" height="680" rx="8" fill="#f8f2e3" opacity=".7"/>
+  <path d="M905 720L1335 40v680H905z" fill="url(#sun)" opacity=".6"/>
+  <path d="M0 700h1400v350H0z" fill="url(#stone)"/>
+  <path d="M0 700c300-24 830-24 1400 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+  <ellipse cx="730" cy="810" rx="260" ry="38" fill="#6f6048" opacity=".24" filter="url(#sblur)"/>
+  <g transform="translate(535 235) scale(.82)">
+    <rect x="248" y="182" width="104" height="52" rx="18" fill="#16382b"/>
+    <rect x="264" y="228" width="72" height="26" rx="9" fill="#0d2a20"/>
+    <rect x="272" y="250" width="56" height="46" rx="10" fill="#274c3d"/>
+    <rect x="280" y="286" width="40" height="44" rx="8" fill="#e2efe6" opacity=".7"/>
+    <rect x="252" y="315" width="96" height="38" rx="14" fill="#1d4a38"/>
+    <rect x="220" y="345" width="160" height="430" rx="46" fill="url(#sglass)" stroke="#fff" stroke-opacity=".65" stroke-width="2"/>
+    <path d="M232 474c0-29 21-51 48-51h40c27 0 48 22 48 51v243c0 30-21 52-48 52h-40c-27 0-48-22-48-52z" fill="url(#sliq)" opacity=".92"/>
+    <rect x="247" y="545" width="106" height="145" rx="6" fill="#fbf7ee" opacity=".96"/>
+    <text x="300" y="579" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="3" fill="#0e5b4f">AQUA LITE</text>
+    <text x="300" y="602" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" letter-spacing="1.5" fill="#6d7a70">HYDRATION SERUM</text>
+    <path d="M273 615h54" stroke="#0e5b4f" stroke-width="1"/>
+    <text x="300" y="639" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" letter-spacing="1" fill="#0e5b4f">48H</text>
+    <text x="300" y="657" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="7" letter-spacing="1.4" fill="#6d7a70">DEEP HYDRATION</text>
+    <text x="300" y="678" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6" letter-spacing="1.1" fill="#8a948b">30 ML / 1.0 FL. OZ.</text>
+  </g>
+  <g opacity=".95">
+    <path d="M480 730c-70-110-40-210 52-272 46 112 10 212-52 272z" fill="#557a5e" opacity=".75"/>
+    <path d="M520 740c40-92 102-132 172-138-20 84-82 132-172 138z" fill="#6e9678" opacity=".8"/>
+    <path d="M468 744c-58-44-84-94-80-148 58 14 91 62 80 148z" fill="#86a98a" opacity=".8"/>
+    <path d="M520 748c-6-62 12-110 50-150 26 60 8 112-50 150z" fill="#3f6650" opacity=".7"/>
+    <path d="M470 748c18-32 42-50 72-52-8 38-32 56-72 52z" fill="#9bbca0" opacity=".8"/>
+  </g>
+  <g>
+    <rect x="1040" y="742" width="230" height="22" rx="8" fill="#efe6d4" opacity=".75" transform="rotate(-4 1040 742)"/>
+    <rect x="980" y="780" width="300" height="18" rx="8" fill="#d7c8ac" opacity=".7"/>
+  </g>
+  <path d="M920 620c70-10 120-10 180 0" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
+  <text x="86" y="1010" font-family="Arial, Helvetica, sans-serif" font-size="12" letter-spacing="5" fill="#3e3a32" opacity=".42">DEMO ASSET · NOT AI GENERATED</text>
+</svg>

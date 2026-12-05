@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商图工坊 · 豆包电商提示词优化 + Flux Art 出图</title>
+  <meta name="description" content="为豆包优化的中英双语电商提示词工作台：白底图、促销主图、场景融合、系列一致性与详情页全流程，并可直接通过 Flux Art OpenAPI 出图。">
+  <meta name="theme-color" content="#f5f1e8">
+  <meta property="og:title" content="商图工坊 · 一句卖点，出整套商图">
+  <meta property="og:description" content="豆包提示词优化 + Flux Art 出图 + 海报合成。5 类电商工作流、40 条双语提示词、可运行 OpenAPI。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#studio">跳到工作台</a>
+  <div class="page-grain" aria-hidden="true"></div>
+
+  <header class="site-header" id="site-header">
+    <a class="brand" href="#top" aria-label="商图工坊首页">
+      <img src="/assets/logo.svg" alt="" width="36" height="36">
+      <span class="brand-type">
+        <strong>商图工坊</strong>
+        <small>SHANGTU STUDIO</small>
+      </span>
+    </a>
+
+    <nav class="main-nav" aria-label="主导航">
+      <a href="#workflows">工作流</a>
+      <a href="#studio">提示词工作台</a>
+      <a href="#library">提示词库</a>
+      <a href="#api">API</a>
+      <a href="#open-source">开源</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="connection-chip" id="connection-chip" type="button" aria-haspopup="dialog">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="connection-text">连接 Flux Art</span>
+      </button>
+      <a class="button button-small button-outline" href="#studio">开始创作</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero section-pad" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>DOUBAO PROMPT ENGINE × FLUX ART</p>
+        <h1>
+          一句卖点，<br>
+          <span class="headline-mark">出整套商图。</span>
+        </h1>
+        <p class="hero-lead">
+          把商品简报变成豆包可直接执行的中文提示词，同步生成 Flux Art 可用的英文提示词、镜头参数与系列视觉 DNA。提词、出图、叠字，一条链路完成。
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#studio">开始优化提示词 <span aria-hidden="true">↘</span></a>
+          <a class="button button-ghost" href="#workflows">查看 5 类工作流</a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>05</dt><dd>电商工作流</dd></div>
+          <div><dt>40</dt><dd>双语提示词</dd></div>
+          <div><dt>02</dt><dd>中英输出</dd></div>
+          <div><dt>01</dt><dd>OpenAPI 链路</dd></div>
+        </dl>
+        <p class="hero-note">本地规则引擎优化 · 无需豆包 API · 出图时才调用 Flux Art</p>
+      </div>
+
+      <div class="hero-visual" aria-label="商图工坊界面视觉示意">
+        <div class="poster-stack">
+          <div class="poster poster-back poster-back-one" aria-hidden="true"></div>
+          <div class="poster poster-back poster-back-two" aria-hidden="true"></div>
+          <div class="poster poster-main">
+            <div class="poster-topline">
+              <span>CAMPAIGN / 01</span>
+              <span>11.11 EDIT</span>
+            </div>
+            <div class="poster-arch" aria-hidden="true"></div>
+            <div class="poster-orbit" aria-hidden="true"></div>
+            <img class="poster-product" src="/assets/product-serum.svg" alt="示意精华液产品" width="600" height="900">
+            <div class="poster-copy">
+              <span class="poster-kicker">48 HOURS OF</span>
+              <span class="poster-headline">HYDRATION</span>
+              <span class="poster-cn">把光，留在脸上。</span>
+            </div>
+            <div class="poster-footer">
+              <span>AQUA LITE®</span>
+              <span>DEEP HYDRATION / 30 ML</span>
+            </div>
+            <span class="poster-demo-label">UI PREVIEW · 示意视觉</span>
+          </div>
+
+          <div class="float-card float-prompt">
+            <div class="float-card-head"><span>DOUBAO / ZH</span><span class="float-dot"></span></div>
+            <p>产品居中，深翡翠绿几何台面，柔光箱主光 + 窄轮廓光，左侧 35% 留白……</p>
+            <div class="float-card-foot"><span>2,184 chars</span><span>已优化</span></div>
+          </div>
+
+          <div class="float-card float-score">
+            <div class="score-badge"><strong>94</strong><span>/100</span></div>
+            <div><b>Brief Score</b><small>品牌一致性 · 可执行</small></div>
+          </div>
+
+          <div class="float-card float-palette">
+            <span class="palette-label">VISUAL DNA</span>
+            <div class="swatch-row" aria-hidden="true">
+              <i style="--swatch:#0E5B4F"></i><i style="--swatch:#F2E9DA"></i><i style="--swatch:#FF5A36"></i><i style="--swatch:#D8FF3E"></i>
+            </div>
+            <span class="palette-meta">5200K · 85mm · f/8</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>白底合规图</span><b>✳</b><span>促销主图</span><b>✳</b><span>场景融合</span><b>✳</b><span>系列一致性</span><b>✳</b><span>详情页全流程</span><b>✳</b><span>白底合规图</span><b>✳</b><span>促销主图</span><b>✳</b><span>场景融合</span><b>✳</b><span>系列一致性</span><b>✳</b><span>详情页全流程</span><b>✳</b>
+      </div>
+    </div>
+
+    <section class="section-pad workflow-section" id="workflows">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">01 — WORKFLOWS</p>
+          <h2>五种工作流，<br>覆盖从主图到详情页。</h2>
+        </div>
+        <p class="section-aside">不是五个模板，而是五套约束系统：商品锁定、镜头、光向、色温、版式锚点和合规提示都不同。选择一套，工作台会自动调整提示词与推荐参数。</p>
+      </div>
+
+      <div class="workflow-grid" id="workflow-grid">
+        <button class="workflow-card wf-white" type="button" data-workflow="white">
+          <span class="wf-top"><span class="wf-index">01</span><span class="wf-arrow" aria-hidden="true">↗</span></span>
+          <span class="wf-art" aria-hidden="true"><span class="wf-square"></span><span class="wf-shadow"></span></span>
+          <span class="wf-copy">
+            <strong>白底合规图</strong>
+            <em>White-background Listing</em>
+            <span>无缝白底、结构准确、干净接触影。给平台一个不犯错的商品第一眼。</span>
+          </span>
+          <span class="wf-tags"><i>1:1</i><i>结构准确</i><i>无道具</i></span>
+        </button>
+
+        <button class="workflow-card wf-promo" type="button" data-workflow="promo">
+          <span class="wf-top"><span class="wf-index">02</span><span class="wf-arrow" aria-hidden="true">↗</span></span>
+          <span class="wf-art" aria-hidden="true"><span class="wf-block"></span><span class="wf-circle"></span><span class="wf-bolt">↗</span></span>
+          <span class="wf-copy">
+            <strong>促销主图</strong>
+            <em>Campaign Hero</em>
+            <span>高对比色块、明确价格层级、干净文案区。三秒说清为什么现在买。</span>
+          </span>
+          <span class="wf-tags"><i>大促</i><i>高对比</i><i>文案区</i></span>
+        </button>
+
+        <button class="workflow-card wf-scene" type="button" data-workflow="scene">
+          <span class="wf-top"><span class="wf-index">03</span><span class="wf-arrow" aria-hidden="true">↗</span></span>
+          <span class="wf-art" aria-hidden="true"><span class="wf-window"></span><span class="wf-leaf">⌁</span><span class="wf-table"></span></span>
+          <span class="wf-copy">
+            <strong>场景融合</strong>
+            <em>Lifestyle Scene</em>
+            <span>把商品放回真实使用的地方。用窗光、道具与手的动作讲一个瞬间。</span>
+          </span>
+          <span class="wf-tags"><i>生活方式</i><i>自然光</i><i>使用动作</i></span>
+        </button>
+
+        <button class="workflow-card wf-series" type="button" data-workflow="series">
+          <span class="wf-top"><span class="wf-index">04</span><span class="wf-arrow" aria-hidden="true">↗</span></span>
+          <span class="wf-art" aria-hidden="true"><span class="wf-frame f1"></span><span class="wf-frame f2"></span><span class="wf-frame f3"></span></span>
+          <span class="wf-copy">
+            <strong>系列一致性</strong>
+            <em>Series Consistency</em>
+            <span>锁定视觉 DNA：同一套光、色、镜头、背景和商品结构，三帧像同一天拍的。</span>
+          </span>
+          <span class="wf-tags"><i>3 帧</i><i>视觉 DNA</i><i>参考图</i></span>
+        </button>
+
+        <button class="workflow-card wf-detail" type="button" data-workflow="detail">
+          <span class="wf-top"><span class="wf-index">05</span><span class="wf-arrow" aria-hidden="true">↗</span></span>
+          <span class="wf-art" aria-hidden="true"><span class="wf-sheet s1"></span><span class="wf-sheet s2"></span><span class="wf-sheet s3"></span></span>
+          <span class="wf-copy">
+            <strong>详情页全流程</strong>
+            <em>Detail Page Suite</em>
+            <span>首屏钩子、卖点证据、材质微距、使用时刻、品质信任、规格收口，按决策顺序生成。</span>
+          </span>
+          <span class="wf-tags"><i>6 模块</i><i>3:4</i><i>转化顺序</i></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section-pad studio-section" id="studio">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">02 — STUDIO</p>
+          <h2>把简报，<br>写成模型听得懂的画。</h2>
+        </div>
+        <p class="section-aside">填写商品事实，选择工作流与品牌气质。右侧实时生成策略摘要，点击优化后得到豆包中文提示词、Flux 英文提示词、负面词、视觉 DNA 与合规初筛。</p>
+      </div>
+
+      <div class="studio-grid">
+        <form class="brief-card" id="brief-form" novalidate>
+          <div class="card-topline">
+            <div>
+              <span class="mini-label">BRIEF / 商品简报</span>
+              <h3>从事实开始，不从形容词开始。</h3>
+            </div>
+            <div class="demo-chips" aria-label="载入示例">
+              <button type="button" data-demo="beauty-serum">美妆</button>
+              <button type="button" data-demo="digital-headphones">3C</button>
+              <button type="button" data-demo="food-coffee">食品</button>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-head"><span>01</span><b>商品与场</b></div>
+            <div class="field-grid two">
+              <label class="field field-wide">
+                <span>商品名称 <i aria-hidden="true">*</i></span>
+                <input id="product-name" name="productName" type="text" maxlength="80" placeholder="例：轻氧玻尿酸精华液" autocomplete="off" required>
+              </label>
+              <label class="field">
+                <span>品牌名</span>
+                <input id="brand-name" name="brandName" type="text" maxlength="60" placeholder="例：AQUA LITE" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>品类</span>
+                <div class="select-wrap"><select id="category" name="category"></select></div>
+              </label>
+              <label class="field">
+                <span>发布平台</span>
+                <div class="select-wrap"><select id="platform" name="platform"></select></div>
+              </label>
+              <label class="field field-wide">
+                <span>核心卖点 <small>一行一个，最多 5 条</small></span>
+                <textarea id="selling-points" name="sellingPoints" rows="3" maxlength="500" placeholder="例：48 小时长效保湿&#10;5 重玻尿酸复配&#10;敏感肌友好"></textarea>
+              </label>
+              <label class="field">
+                <span>目标人群</span>
+                <input id="audience" name="audience" type="text" maxlength="140" placeholder="例：25–35 岁都市女性" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>活动信息 <small>没有就留空</small></span>
+                <input id="offer" name="offer" type="text" maxlength="160" placeholder="例：双11 到手价 ¥199" autocomplete="off">
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-head"><span>02</span><b>工作流与画幅</b></div>
+            <div class="field-grid three">
+              <label class="field">
+                <span>工作流</span>
+                <div class="select-wrap"><select id="workflow" name="workflow"></select></div>
+              </label>
+              <label class="field">
+                <span>画幅比例</span>
+                <div class="select-wrap"><select id="aspect" name="aspect"></select></div>
+              </label>
+              <label class="field">
+                <span>画面文字</span>
+                <div class="select-wrap">
+                  <select id="text-mode" name="textMode">
+                    <option value="overlay">后期叠加（推荐）</option>
+                    <option value="in-image">画面内生成</option>
+                    <option value="none">完全无文字</option>
+                  </select>
+                </div>
+              </label>
+              <label class="field">
+                <span>视觉风格</span>
+                <div class="select-wrap"><select id="style" name="style"></select></div>
+              </label>
+              <label class="field">
+                <span>人物/手部</span>
+                <div class="select-wrap">
+                  <select id="model-presence" name="modelPresence">
+                    <option value="none">不出现人物</option>
+                    <option value="hand">一只手入镜</option>
+                    <option value="model">真人模特</option>
+                  </select>
+                </div>
+              </label>
+              <label class="field">
+                <span>文案语言</span>
+                <div class="segmented" role="group" aria-label="文案语言">
+                  <label><input type="radio" name="copyLanguage" value="zh" checked><span>中文</span></label>
+                  <label><input type="radio" name="copyLanguage" value="en"><span>English</span></label>
+                </div>
+              </label>
+              <label class="field">
+                <span>品牌色 <small>HEX / 色名</small></span>
+                <input id="brand-colors" name="brandColors" type="text" maxlength="120" placeholder="例：#0E5B4F, #F2E9DA" autocomplete="off">
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-head"><span>03</span><b>画面策略</b><small>留空则由品类与风格自动补全</small></div>
+            <div class="field-grid two">
+              <label class="field field-wide">
+                <span>场景</span>
+                <input id="scene" name="scene" type="text" maxlength="400" placeholder="例：晨光浴室，米白石材台面，亚麻布幔" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>道具</span>
+                <input id="props" name="props" type="text" maxlength="300" placeholder="例：水滴、陶瓷托盘、绿植" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>光线</span>
+                <input id="lighting" name="lighting" type="text" maxlength="260" placeholder="例：左前柔光箱 + 右后轮廓光" autocomplete="off">
+              </label>
+              <label class="field field-wide">
+                <span>构图</span>
+                <input id="composition" name="composition" type="text" maxlength="260" placeholder="例：商品居中占 78%，四周均匀留白" autocomplete="off">
+              </label>
+            </div>
+          </div>
+
+          <details class="advanced">
+            <summary><span>高级字段</span><small>英文提示词、海报文案、参考图与负面词</small><i aria-hidden="true">＋</i></summary>
+            <div class="advanced-body">
+              <div class="field-grid two">
+                <label class="field">
+                  <span>英文商品名</span>
+                  <input id="product-name-en" type="text" maxlength="100" placeholder="AQUALITE Hydrating Serum" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>英文卖点 <small>一行一个</small></span>
+                  <textarea id="selling-points-en" rows="3" maxlength="500" placeholder="48-hour lasting hydration&#10;five-weight hyaluronic complex"></textarea>
+                </label>
+                <label class="field">
+                  <span>英文人群</span>
+                  <input id="audience-en" type="text" maxlength="160" placeholder="urban women aged 25–35" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>英文活动信息</span>
+                  <input id="offer-en" type="text" maxlength="180" placeholder="11.11 price ¥199; travel size for the first 500 orders" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>英文场景 <small>可选</small></span>
+                  <input id="scene-en" type="text" maxlength="500" placeholder="a morning bathroom with off-white stone and linen" autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>参考图 URL <small>公网 HTTPS</small></span>
+                  <input id="reference-url" type="url" maxlength="600" placeholder="https://cdn.example.com/product.jpg" autocomplete="off">
+                </label>
+              </div>
+
+              <div class="copy-divider"><span>海报文案 / 后期叠加</span></div>
+              <div class="field-grid three">
+                <label class="field"><span>主标题</span><input id="headline" type="text" maxlength="60" placeholder="自动生成" autocomplete="off"></label>
+                <label class="field"><span>副标题</span><input id="subheadline" type="text" maxlength="100" placeholder="自动生成" autocomplete="off"></label>
+                <label class="field"><span>角标</span><input id="badge" type="text" maxlength="30" placeholder="自动生成" autocomplete="off"></label>
+                <label class="field"><span>CTA</span><input id="cta" type="text" maxlength="30" placeholder="自动生成" autocomplete="off"></label>
+                <label class="field"><span>输出尺寸</span><div class="select-wrap"><select id="size"><option value="1K">1K 草稿</option><option value="2K" selected>2K 成片</option><option value="4K">4K 交付</option></select></div></label>
+                <label class="field"><span>额外负面词</span><input id="negative-custom" type="text" maxlength="500" placeholder="用逗号分隔" autocomplete="off"></label>
+              </div>
+              <p class="advanced-note">英文卖点不填时，系统会用 30+ 个常见功效词做保守转译；仍建议为正式英文投放补充母语级文案。</p>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button class="button button-primary button-large" id="optimize-btn" type="submit">
+              <span>优化提示词</span><span class="button-arrow" aria-hidden="true">↘</span>
+            </button>
+            <p>规则引擎本地运行 · 不调用 LLM · 免费</p>
+          </div>
+        </form>
+
+        <aside class="strategy-card" aria-label="视觉策略摘要">
+          <div class="strategy-head">
+            <span class="mini-label light">LIVE BRIEF</span>
+            <span class="strategy-workflow" id="strategy-workflow">促销主图</span>
+          </div>
+
+          <div class="strategy-poster" id="strategy-poster">
+            <div class="strategy-poster-grid" aria-hidden="true"></div>
+            <div class="strategy-poster-top">
+              <span id="strategy-badge">11.11 EDIT</span>
+              <span id="strategy-aspect">1:1</span>
+            </div>
+            <img class="strategy-product" id="strategy-product" src="/assets/product-serum.svg" alt="当前商品示意">
+            <div class="strategy-poster-copy">
+              <span class="strategy-eyebrow" id="strategy-eyebrow">CAMPAIGN / 01</span>
+              <strong id="strategy-headline">双11 限定</strong>
+              <span id="strategy-subheadline">48 小时长效保湿</span>
+            </div>
+            <div class="strategy-poster-foot">
+              <span id="strategy-brand">AQUA LITE</span>
+              <span>SHANGTU / PREVIEW</span>
+            </div>
+          </div>
+
+          <div class="strategy-meta">
+            <div><span>平台</span><b id="strategy-platform">淘宝 / 天猫</b></div>
+            <div><span>品类</span><b id="strategy-category">美妆护肤</b></div>
+            <div><span>风格</span><b id="strategy-style">极简高级</b></div>
+            <div><span>文字</span><b id="strategy-text-mode">后期叠加</b></div>
+          </div>
+
+          <div class="strategy-palette">
+            <span>PALETTE</span>
+            <div class="swatch-row" id="strategy-palette" aria-label="品牌色示意">
+              <i style="--swatch:#0E5B4F"></i><i style="--swatch:#F2E9DA"></i><i style="--swatch:#FF5A36"></i>
+            </div>
+          </div>
+
+          <div class="strategy-score" id="strategy-score-box">
+            <div class="mini-score"><strong id="strategy-score">--</strong><span>/100</span></div>
+            <div>
+              <b>Brief Score</b>
+              <small id="strategy-score-note">优化后显示可执行性、品牌一致性与合规评分</small>
+            </div>
+          </div>
+
+          <p class="strategy-hint" id="strategy-hint">小提示：白底图会把“无道具、无文字、结构准确”写进硬约束。</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="output-section section-pad is-hidden" id="output" aria-live="polite">
+      <div class="section-heading compact">
+        <div>
+          <p class="section-index">03 — OUTPUT</p>
+          <h2>提示词，<br>已经可以执行。</h2>
+        </div>
+        <div class="output-actions">
+          <button class="button button-ghost button-small" id="reoptimize" type="button">重新优化</button>
+          <button class="button button-outline button-small" id="export-json" type="button">导出 JSON</button>
+        </div>
+      </div>
+
+      <div class="output-grid">
+        <article class="prompt-panel">
+          <header class="result-head">
+            <div class="result-head-copy">
+              <div class="result-kicker"><span id="result-workflow">促销主图</span><span class="result-dot"></span><span id="result-deliverable">1 张 1:1 主画面</span></div>
+              <h3 id="result-title">促销主图 · 轻氧玻尿酸精华液</h3>
+              <p id="result-direction">极简高级 × 美妆护肤 · 深翡翠绿 / 奶油白</p>
+            </div>
+            <div class="score-ring" id="result-score-ring" style="--score:0" aria-label="Brief 评分">
+              <div class="score-ring-inner"><strong id="result-score-value">0</strong><span>SCORE</span></div>
+            </div>
+          </header>
+
+          <div class="prompt-tabs" role="tablist" aria-label="提示词视图">
+            <button class="prompt-tab is-active" data-prompt-tab="doubao" role="tab" aria-selected="true" type="button">豆包 · 中文</button>
+            <button class="prompt-tab" data-prompt-tab="flux" role="tab" aria-selected="false" type="button">Flux · English</button>
+            <button class="prompt-tab" data-prompt-tab="negative" role="tab" aria-selected="false" type="button">负面词</button>
+            <button class="prompt-tab" data-prompt-tab="doubao-system" role="tab" aria-selected="false" type="button">豆包指令</button>
+            <button class="prompt-tab" data-prompt-tab="json" role="tab" aria-selected="false" type="button">结构 JSON</button>
+          </div>
+
+          <div class="prompt-toolbar">
+            <span id="prompt-meta">中文 · 0 字符</span>
+            <div class="prompt-tools">
+              <button class="icon-button" id="copy-system-btn" type="button" hidden>复制系统设定</button>
+              <button class="icon-button" id="copy-message-btn" type="button" hidden>复制用户消息</button>
+              <button class="icon-button" id="copy-prompt-btn" type="button">复制</button>
+              <button class="icon-button" id="download-prompt-btn" type="button">下载 .txt</button>
+            </div>
+          </div>
+          <pre class="prompt-content" id="prompt-content" tabindex="0"></pre>
+
+          <div class="result-details">
+            <details class="result-detail" open>
+              <summary><span>合规初筛</span><span id="compliance-summary" class="detail-badge">通过</span><i aria-hidden="true">＋</i></summary>
+              <div id="compliance-list" class="detail-body"></div>
+            </details>
+            <details class="result-detail">
+              <summary><span>视觉 DNA / 系列一致性</span><span class="detail-badge neutral">锁定</span><i aria-hidden="true">＋</i></summary>
+              <div id="dna-list" class="detail-body"></div>
+            </details>
+            <details class="result-detail">
+              <summary><span>优化建议与豆包追问</span><span class="detail-badge neutral">可迭代</span><i aria-hidden="true">＋</i></summary>
+              <div id="tips-list" class="detail-body"></div>
+            </details>
+          </div>
+        </article>
+
+        <aside class="image-panel" aria-label="Flux Art 出图工坊">
+          <div class="image-panel-head">
+            <div>
+              <span class="mini-label">FLUX ART / API</span>
+              <h3>出图工坊</h3>
+            </div>
+            <button class="connection-chip small" id="open-key-inline" type="button">
+              <span class="status-dot"></span><span>连接设置</span>
+            </button>
+          </div>
+          <p class="image-panel-lead">用当前分镜的英文提示词发起 Flux Art 任务。密钥经本地服务端转发，不写进前端代码。</p>
+
+          <div class="connection-note" id="connection-note">
+            <span class="status-dot"></span>
+            <span id="connection-note-text">未连接：添加 Flux Art API Key 后即可出图。</span>
+          </div>
+
+          <div class="gen-grid">
+            <label class="field field-wide">
+              <span>模型 <small id="model-source">内置推荐</small></span>
+              <div class="select-wrap"><select id="model-select"></select></div>
+            </label>
+            <label class="field">
+              <span>输出尺寸</span>
+              <div class="select-wrap"><select id="size-select"><option value="1K">1K</option><option value="2K" selected>2K</option><option value="4K">4K</option></select></div>
+            </label>
+            <label class="field">
+              <span>画幅</span>
+              <div class="select-wrap"><select id="aspect-select"></select></div>
+            </label>
+            <label class="field">
+              <span>提示词</span>
+              <div class="select-wrap"><select id="prompt-lang"><option value="en">Flux English</option><option value="zh">豆包中文</option></select></div>
+            </label>
+            <label class="field">
+              <span>参考图 <small>可选，公网 HTTPS</small></span>
+              <div class="input-inline"><input id="reference-url-output" type="url" maxlength="600" placeholder="https://…"><button type="button" id="refresh-models" title="刷新模型目录" aria-label="刷新模型目录">↻</button></div>
+            </label>
+          </div>
+          <p class="model-note" id="model-note">模型目录会在连接后从 Flux Art 实时读取。</p>
+
+          <button class="button button-primary generate-button" id="generate-btn" type="button">
+            <span>生成图片</span><span class="generate-cost">消耗积分</span>
+          </button>
+          <p class="generate-legal">创建任务即可能扣除积分；请先用 1K 小样验证。失败退款以 Flux Art 返回的 usage 为准。</p>
+
+          <div class="gen-status is-hidden" id="gen-status">
+            <span class="gen-pulse"></span>
+            <div><strong id="gen-status-title">任务创建中</strong><span id="gen-status-detail">正在提交到 Flux Art…</span></div>
+            <button id="gen-stop" type="button">停止轮询</button>
+          </div>
+
+          <div class="image-empty" id="image-empty">
+            <div class="empty-frame" aria-hidden="true">
+              <span class="empty-scan"></span>
+              <span class="empty-corner c1"></span><span class="empty-corner c2"></span><span class="empty-corner c3"></span><span class="empty-corner c4"></span>
+              <span class="empty-mark">FLUX</span>
+            </div>
+            <p>生成结果会显示在这里。</p>
+            <button class="text-button" id="demo-compose" type="button">用演示图体验海报合成 →</button>
+          </div>
+
+          <div class="result-gallery is-hidden" id="result-gallery"></div>
+          <div class="gallery-foot is-hidden" id="gallery-foot">
+            <span>最近生成</span>
+            <button class="text-button" id="demo-compose-2" type="button">载入演示图合成</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="plans-section">
+        <div class="plans-head">
+          <div><span class="mini-label">STORYBOARD / 分镜脚本</span><h3 id="plans-title">单幅主画面</h3></div>
+          <p id="plans-note">每张脚本都自带商品锁定、视觉 DNA 与负面词，可单独复制或直接出图。</p>
+        </div>
+        <div class="plans-grid" id="plans-grid"></div>
+      </div>
+    </section>
+
+    <section class="section-pad library-section" id="library">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">04 — PROMPT LIBRARY</p>
+          <h2>40 条双语提示词，<br>按任务检索。</h2>
+        </div>
+        <p class="section-aside">全部为可执行片段，不是灵感词堆。覆盖白底、促销、场景、系列、详情页、行业模板、布光构图与豆包追问。复制即用，也可以直接载入对应工作流。</p>
+      </div>
+
+      <div class="library-toolbar">
+        <div class="filter-row" id="library-filters" role="group" aria-label="提示词分类"></div>
+        <label class="library-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="library-search" type="search" placeholder="搜索：白底、咖啡、微距、豆包…" autocomplete="off">
+          <kbd>40</kbd>
+        </label>
+      </div>
+      <div class="library-grid" id="library-grid"></div>
+      <div class="library-more-wrap">
+        <button class="button button-outline" id="library-more" type="button">加载更多</button>
+        <span id="library-count">40 条提示词</span>
+      </div>
+    </section>
+
+    <section class="section-pad api-section" id="api">
+      <div class="section-heading">
+        <div>
+          <p class="section-index">05 — OPENAPI</p>
+          <h2>不仅能点，<br>也能被调用。</h2>
+        </div>
+        <p class="section-aside">系统本身就是一个零依赖 Node 服务：提示词优化、Flux Art 任务代理、任务轮询和图片代理都有可运行示例。完整接口定义在 <a href="/openapi.yaml">openapi.yaml</a>。</p>
+      </div>
+
+      <div class="api-grid">
+        <div class="endpoint-list">
+          <div class="endpoint-row"><span class="method post">POST</span><code>/api/optimize</code><span>商品简报 → 双语提示词、分镜与评分</span></div>
+          <div class="endpoint-row"><span class="method get">GET</span><code>/api/meta</code><span>工作流、品类、风格与示例简报</span></div>
+          <div class="endpoint-row"><span class="method get">GET</span><code>/api/library</code><span>40 条中英双语提示词库</span></div>
+          <div class="endpoint-row"><span class="method get">GET</span><code>/api/flux/models</code><span>代理读取 Flux Art 实时模型目录</span></div>
+          <div class="endpoint-row"><span class="method post">POST</span><code>/api/flux/generate</code><span>创建图片任务（代填幂等键）</span></div>
+          <div class="endpoint-row"><span class="method get">GET</span><code>/api/flux/tasks/:id</code><span>轮询任务并返回可代理的图片地址</span></div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span>RUNNABLE / CURL</span>
+            <button class="icon-button" id="copy-curl" type="button">复制</button>
+          </div>
+          <pre id="curl-example">BASE="http://localhost:8787"
+
+curl -X POST "$BASE/api/optimize" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "productName": "轻氧玻尿酸精华液",
+    "category": "beauty",
+    "workflow": "promo",
+    "platform": "taobao",
+    "sellingPoints": ["48 小时长效保湿", "5 重玻尿酸"],
+    "copyLanguage": "zh"
+  }'</pre>
+          <div class="code-card-foot">
+            <a href="/openapi.yaml" download>下载 OpenAPI</a>
+            <a href="https://flux-art.net/zh/openapi/reference" target="_blank" rel="noreferrer noopener">Flux Art 官方文档 ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="api-lower">
+        <div class="api-note">
+          <span class="mini-label">RUN IT LOCALLY</span>
+          <h3>三条命令，验证整条链路。</h3>
+          <pre>npm start
+npm test
+node examples/openapi-demo.mjs</pre>
+          <p>真实出图需要一个 Flux Art API Key；提示词优化、评分、提示词库与 OpenAPI 示例无需密钥即可运行。</p>
+        </div>
+        <div class="api-security">
+          <span class="mini-label">SECURITY</span>
+          <h3>Key 只放在服务端。</h3>
+          <ul>
+            <li>浏览器临时 Key 只存 sessionStorage，经本地服务端转发。</li>
+            <li>服务端不记录 Key，也不把 Key 返回给前端。</li>
+            <li>图片代理使用 HMAC 签名 URL，防止任意 URL 代理。</li>
+            <li><code>.env</code> 已在 <code>.gitignore</code> 中排除。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="open-source-section" id="open-source">
+      <div class="open-source-grid">
+        <div>
+          <p class="section-index light">06 — OPEN SOURCE READY</p>
+          <h2>这是一个<br>可以上传 GitHub 的完整项目。</h2>
+          <p class="open-source-lead">零运行时依赖、MIT License、OpenAPI 3.1、Node 测试、Dockerfile、GitHub Actions、双语 README 和可运行示例。没有密钥、没有构建产物、没有私有依赖。</p>
+          <div class="open-source-actions">
+            <a class="button button-lime" href="/README.md" target="_blank" rel="noreferrer">查看 README</a>
+            <button class="button button-dark-outline" id="copy-git-commands" type="button">复制发布命令</button>
+          </div>
+          <pre class="publish-commands" id="git-commands">git init
+git add .
+git commit -m "feat: Shangtu Studio v1.0"
+git branch -M main
+git remote add origin https://github.com/&lt;your-name&gt;/shangtu-studio.git
+git push -u origin main</pre>
+        </div>
+        <div class="ship-list">
+          <div><span>01</span><b>无密钥泄漏</b><p><code>.env.example</code> 占位，<code>.env</code> 已忽略；测试会扫描常见 Key 形态。</p></div>
+          <div><span>02</span><b>一条命令启动</b><p><code>npm start</code> 即可运行；无 npm 依赖、无构建步骤。</p></div>
+          <div><span>03</span><b>可验证</b><p><code>npm test</code> 覆盖优化器、工作流、路线与安全辅助函数。</p></div>
+          <div><span>04</span><b>可部署</b><p>Dockerfile、docker-compose、Render/Fly/Railway 说明与健康检查。</p></div>
+          <div><span>05</span><b>可集成</b><p>OpenAPI 3.1 + curl/Node 示例 + 安全代理设计。</p></div>
+          <div><span>06</span><b>可维护</b><p>数据与引擎分离，提示词库、工作流和行业模板都可独立扩展。</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <a class="brand brand-footer" href="#top">
+        <img src="/assets/logo.svg" alt="" width="36" height="36">
+        <span class="brand-type"><strong>商图工坊</strong><small>SHANGTU STUDIO</small></span>
+      </a>
+      <p>一句卖点，出整套商图。<br>Built for Doubao prompts and Flux Art OpenAPI.</p>
+      <div class="footer-links">
+        <a href="#studio">工作台</a>
+        <a href="#library">提示词库</a>
+        <a href="#api">API</a>
+        <a href="/openapi.yaml">OpenAPI</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Shangtu Studio · MIT License</span>
+      <span>与 Flux Art、豆包无官方隶属关系。出图前请核对商品、价格、资质与平台规则。</span>
+      <span>Official Flux Art: <a href="https://flux-art.cn" target="_blank" rel="noreferrer noopener">flux-art.cn</a></span>
+    </div>
+  </footer>
+
+  <dialog class="modal" id="key-dialog" aria-labelledby="key-dialog-title">
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close-dialog="key-dialog" aria-label="关闭">×</button>
+      <span class="mini-label">CONNECTION</span>
+      <h2 id="key-dialog-title">连接 Flux Art</h2>
+      <p class="modal-lead">出图由 Flux Art OpenAPI 提供。Key 只保存在当前浏览器会话，通过本地服务端转发；服务端不会记录或返回它。</p>
+      <div class="key-status-card" id="key-status-card">
+        <span class="status-dot"></span>
+        <div><strong id="key-status-title">未连接</strong><span id="key-status-detail">还没有可用的 API Key</span></div>
+      </div>
+      <form id="key-form">
+        <label class="field">
+          <span>API Key <small>fa_live_…</small></span>
+          <input id="flux-key" type="password" autocomplete="off" spellcheck="false" placeholder="fa_live_…">
+        </label>
+        <label class="check-row"><input id="remember-key" type="checkbox" checked><span>在本次浏览器会话记住（sessionStorage）</span></label>
+        <div class="key-actions">
+          <button class="button button-outline" id="test-key" type="button">测试连接</button>
+          <button class="button button-primary" id="save-key" type="submit">保存并使用</button>
+        </div>
+        <button class="text-button danger" id="clear-key" type="button">清除本地 Key</button>
+      </form>
+      <div class="key-help">
+        <p>在 Flux Art 控制台创建 Key（需要当前计划支持 Open API）：</p>
+        <a href="https://flux-art.net/zh/openapi/api-key" target="_blank" rel="noreferrer noopener">打开 API Key 管理 ↗</a>
+        <p>生产部署请在服务端设置 <code>FLUX_ART_API_KEY</code>，并关闭浏览器临时 Key。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal-library" id="library-dialog" aria-labelledby="library-dialog-title">
+    <div class="modal-card library-modal-card">
+      <button class="modal-close" type="button" data-close-dialog="library-dialog" aria-label="关闭">×</button>
+      <div id="library-dialog-content"></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal-composer" id="composer-dialog" aria-labelledby="composer-title">
+    <div class="modal-card composer-card">
+      <button class="modal-close" type="button" data-close-dialog="composer-dialog" aria-label="关闭">×</button>
+      <div class="composer-header">
+        <div>
+          <span class="mini-label">POSTER COMPOSER</span>
+          <h2 id="composer-title">海报合成器</h2>
+          <p>AI 画面 + 可编辑中文排版。文字在 Canvas 中绘制，避免模型写错字。</p>
+        </div>
+        <span class="composer-badge">LOCAL / NO UPLOAD</span>
+      </div>
+      <div class="composer-body">
+        <div class="canvas-stage">
+          <canvas id="poster-canvas" width="1600" height="1600"></canvas>
+        </div>
+        <div class="composer-controls">
+          <div class="composer-control-head"><span>排版</span><button class="text-button" id="composer-reset" type="button">重置文案</button></div>
+          <label class="field"><span>主标题</span><input id="composer-headline" type="text" maxlength="60"></label>
+          <label class="field"><span>副标题</span><input id="composer-subheadline" type="text" maxlength="100"></label>
+          <div class="field-grid two">
+            <label class="field"><span>角标</span><input id="composer-badge" type="text" maxlength="30"></label>
+            <label class="field"><span>CTA</span><input id="composer-cta" type="text" maxlength="30"></label>
+          </div>
+          <label class="field"><span>品牌</span><input id="composer-brand" type="text" maxlength="40"></label>
+          <div class="field-grid two">
+            <label class="field"><span>版式</span><div class="select-wrap"><select id="composer-layout">
+              <option value="lower-left">左下标题</option>
+              <option value="center">居中</option>
+              <option value="top-left">左上</option>
+              <option value="band">底部信息带</option>
+            </select></div></label>
+            <label class="field"><span>字色</span><div class="select-wrap"><select id="composer-theme"><option value="light">浅色文字</option><option value="ink">深色文字</option></select></div></label>
+          </div>
+          <div class="field-grid two">
+            <label class="field"><span>强调色</span><input id="composer-accent" type="color" value="#D8FF3E"></label>
+            <label class="field"><span>字号 <small id="composer-scale-label">100%</small></span><input id="composer-scale" type="range" min="70" max="140" value="100"></label>
+          </div>
+          <div class="composer-actions">
+            <button class="button button-primary" id="composer-download" type="button">下载 PNG</button>
+            <button class="button button-outline" id="composer-close" type="button">关闭</button>
+          </div>
+          <p class="composer-note">演示图仅用于体验版式；真实出图请连接 Flux Art。字体使用系统字体，商业交付前请替换为已授权品牌字体。</p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

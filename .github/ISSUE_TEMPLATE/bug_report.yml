@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in the app, optimizer, API or docs is broken.
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste real API keys (`fa_live_...`), customer product images, or private brand assets.**
+        Redact request IDs if needed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the page/endpoint, expected result, and actual result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. npm start
+        2. Open ...
+        3. Click ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Prompt optimizer
+        - Flux Art proxy / generation
+        - Poster composer
+        - Prompt library
+        - UI / responsive
+        - OpenAPI / docs
+        - Security
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: v1.0.0 or commit SHA
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs / request ID
+      description: Remove keys, signed asset URLs and personal data.
+      render: shell

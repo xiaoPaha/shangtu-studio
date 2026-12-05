@@ -1,0 +1,923 @@
+openapi: 3.1.0
+info:
+  title: 商图工坊 / Shangtu Studio API
+  version: 1.0.0
+  summary: 豆包提示词优化、电商出图工作流与 Flux Art 任务代理
+  description: |
+    商图工坊把一个结构化商品简报转换为豆包可执行的中文提示词、Flux Art 可执行的英文提示词、
+    负面词、视觉 DNA、分镜脚本和合规初筛。出图通过 Flux Art OpenAPI 异步任务完成：
+    创建任务 → 轮询任务 → 代理签名图片。提示词优化、元数据和提示词库不需要 API Key。
+
+    **安全**：生产环境请在服务端设置 `FLUX_ART_API_KEY`，不要把 Key 写入前端或提交到 Git。
+    如果服务端未配置 Key，可以按请求发送 `X-Flux-Key`（需 `ALLOW_CLIENT_KEY=true`）。
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: http://localhost:8787
+    description: 本地默认地址（可通过 PORT / APP_ORIGIN 修改）
+  - url: https://your-domain.example.com
+    description: 部署后替换为你的域名
+tags:
+  - name: App
+    description: 应用元数据与提示词库
+  - name: Optimizer
+    description: 提示词优化
+  - name: Flux
+    description: Flux Art 图片任务代理
+  - name: Assets
+    description: 签名图片代理
+paths:
+  /api/health:
+    get:
+      tags: [App]
+      summary: 健康检查
+      operationId: health
+      responses:
+        '200':
+          description: 服务正常
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  app:
+                    type: string
+                  version:
+                    type: string
+                  uptimeSeconds:
+                    type: integer
+                  hasServerKey:
+                    type: boolean
+                  time:
+                    type: string
+                    format: date-time
+  /api/config:
+    get:
+      tags: [App]
+      summary: 读取公开配置（不包含任何 Key）
+      operationId: getConfig
+      responses:
+        '200':
+          description: 公开配置
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appName:
+                    type: string
+                  version:
+                    type: string
+                  hasServerKey:
+                    type: boolean
+                  allowClientKey:
+                    type: boolean
+                  defaultModel:
+                    type: string
+                  fluxHost:
+                    type: string
+                  officialSite:
+                    type: string
+                  apiDocs:
+                    type: string
+                  rateLimitPerMin:
+                    type: integer
+  /api/meta:
+    get:
+      tags: [App]
+      summary: 工作流、品类、风格、平台、示例简报与内置模型
+      operationId: getMeta
+      responses:
+        '200':
+          description: 应用元数据
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workflows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  styles:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  platforms:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  aspects:
+                    type: array
+                    items:
+                      type: string
+                  fallbackModels:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Model'
+                  demoBriefs:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  libraryCount:
+                    type: integer
+  /api/library:
+    get:
+      tags: [App]
+      summary: 检索 40 条中英双语提示词
+      operationId: getLibrary
+      parameters:
+        - name: category
+          in: query
+          description: 分类 ID；all 或留空返回全部
+          schema:
+            type: string
+            enum: [all, white, promo, scene, series, detail, industry, craft, doubao]
+        - name: q
+          in: query
+          description: 标题、正文和标签的关键词
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 提示词库
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryItem'
+                  total:
+                    type: integer
+                  filtered:
+                    type: integer
+  /api/optimize:
+    post:
+      tags: [Optimizer]
+      summary: 把商品简报优化成豆包与 Flux Art 提示词
+      operationId: optimizeBrief
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Brief'
+            examples:
+              beautyPromo:
+                summary: 美妆促销主图
+                value:
+                  productName: 轻氧玻尿酸精华液
+                  productNameEn: AQUALITE Hydrating Serum
+                  brandName: AQUA LITE
+                  category: beauty
+                  workflow: promo
+                  platform: taobao
+                  style: clean-luxury
+                  sellingPoints:
+                    - 48 小时长效保湿
+                    - 5 重玻尿酸复配
+                    - 敏感肌友好
+                  audience: 25–35 岁都市女性
+                  offer: 双11 到手价 ¥199
+                  brandColors: '#0E5B4F, #F2E9DA'
+                  copyLanguage: zh
+                  textMode: overlay
+                  aspect: '1:1'
+                  size: 2K
+      responses:
+        '200':
+          description: 完整优化结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+  /api/flux/models:
+    get:
+      tags: [Flux]
+      summary: 读取 Flux Art 实时图像模型目录
+      operationId: listFluxModels
+      description: 优先使用服务端 `FLUX_ART_API_KEY`，否则读取 `X-Flux-Key`。返回的目录会过滤掉视频模型。
+      security:
+        - FluxKey: []
+        - {}
+      responses:
+        '200':
+          description: 模型目录
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  models:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Model'
+                  count:
+                    type: integer
+                  live:
+                    type: boolean
+                  keySource:
+                    type: string
+                    enum: [server, client]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/flux/generate:
+    post:
+      tags: [Flux]
+      summary: 创建 Flux Art 图片任务
+      operationId: createFluxImageTask
+      description: |
+        服务端会生成或校验 `Idempotency-Key`，提交 `mode=generate` 或 `mode=edit` 任务，
+        并把返回图片转换为带 HMAC 的代理地址。创建任务即可能扣除 Flux Art 积分。
+      security:
+        - FluxKey: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRequest'
+            examples:
+              textToImage:
+                summary: 文生图
+                value:
+                  model: gpt-image-2.6-flare
+                  mode: generate
+                  prompt: Commercial product photography of a serum bottle on a deep green set, soft key light, 85mm, clean copy space.
+                  aspectRatio: '1:1'
+                  size: 2K
+              imageEdit:
+                summary: 参考图编辑
+                value:
+                  model: gemini-2.5-flash-image
+                  mode: edit
+                  prompt: Keep the product unchanged and replace only the background with a warm cream studio sweep.
+                  aspectRatio: '1:1'
+                  imageUrls:
+                    - https://cdn.example.com/product.jpg
+      responses:
+        '202':
+          description: 任务已创建
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task:
+                    $ref: '#/components/schemas/Task'
+                  keySource:
+                    type: string
+                    enum: [server, client]
+                  requestId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/UpstreamError'
+        '409':
+          $ref: '#/components/responses/UpstreamError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /api/flux/tasks/{taskId}:
+    get:
+      tags: [Flux]
+      summary: 查询 Flux Art 任务并返回代理图片
+      operationId: getFluxTask
+      security:
+        - FluxKey: []
+        - {}
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Flux Art 返回的 data.id
+      responses:
+        '200':
+          description: 任务状态
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task:
+                    $ref: '#/components/schemas/Task'
+                  requestId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UpstreamError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+  /api/assets/{token}:
+    get:
+      tags: [Assets]
+      summary: 下载签名代理图片
+      operationId: getSignedAsset
+      description: |
+        只接受由本服务签发的、未过期的 HMAC 图片令牌。用于解决生成图片 CDN 的跨域、
+        下载与 Canvas 合成问题。不要在其他系统里自行拼接该路径。
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 图片二进制
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '410':
+          description: 令牌过期或无效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+components:
+  securitySchemes:
+    FluxKey:
+      type: apiKey
+      in: header
+      name: X-Flux-Key
+      description: 可选的浏览器临时 Flux Art API Key；生产环境应优先使用服务端环境变量。
+  responses:
+    BadRequest:
+      description: 请求参数不合法
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: 缺少或无效的 Flux Art API Key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimited:
+      description: 请求过于频繁
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    PayloadTooLarge:
+      description: 请求体过大
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    UpstreamError:
+      description: Flux Art 上游错误或网络失败
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+  schemas:
+    Brief:
+      type: object
+      required: [productName]
+      properties:
+        productName:
+          type: string
+          maxLength: 80
+          description: 商品名称（必填）
+        productNameEn:
+          type: string
+          maxLength: 100
+        brandName:
+          type: string
+          maxLength: 60
+        category:
+          type: string
+          enum: [beauty, food, fashion, digital, home, maternal, jewelry, sports, health, gift, appliance, general]
+          default: general
+        workflow:
+          type: string
+          enum: [white, promo, scene, series, detail]
+          default: white
+        platform:
+          type: string
+          enum: [taobao, jd, douyin, xiaohongshu, amazon, shopify]
+          default: taobao
+        style:
+          type: string
+          enum: [clean-luxury, fresh-natural, punchy-sale, tech-future, french-vintage, japanese-wabi, black-gold, playful-craft]
+        sellingPoints:
+          oneOf:
+            - type: array
+              maxItems: 5
+              items:
+                type: string
+            - type: string
+              description: 兼容用换行/分号分隔的字符串
+        sellingPointsEn:
+          oneOf:
+            - type: array
+              maxItems: 5
+              items:
+                type: string
+            - type: string
+        audience:
+          type: string
+          maxLength: 140
+        audienceEn:
+          type: string
+          maxLength: 160
+        offer:
+          type: string
+          maxLength: 160
+        offerEn:
+          type: string
+          maxLength: 180
+        brandColors:
+          type: string
+          maxLength: 120
+          description: 品牌色名称或 HEX，例如 "#0E5B4F, #F2E9DA"
+        scene:
+          type: string
+          maxLength: 400
+        sceneEn:
+          type: string
+          maxLength: 500
+        props:
+          type: string
+          maxLength: 300
+        propsEn:
+          type: string
+          maxLength: 400
+        lighting:
+          type: string
+          maxLength: 260
+        lightingEn:
+          type: string
+          maxLength: 320
+        composition:
+          type: string
+          maxLength: 260
+        compositionEn:
+          type: string
+          maxLength: 320
+        headline:
+          type: string
+          maxLength: 60
+        subheadline:
+          type: string
+          maxLength: 100
+        badge:
+          type: string
+          maxLength: 30
+        cta:
+          type: string
+          maxLength: 30
+        modelPresence:
+          type: string
+          enum: [none, hand, model]
+        aspect:
+          type: string
+          enum: ['1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '4:5']
+        size:
+          type: string
+          enum: [1K, 2K, 4K]
+          default: 2K
+        textMode:
+          type: string
+          enum: [overlay, in-image, none]
+          default: overlay
+          description: overlay=后期叠字；in-image=画面内生成；none=完全无文字
+        copyLanguage:
+          type: string
+          enum: [zh, en]
+          default: zh
+        negativeCustom:
+          type: string
+          maxLength: 500
+        referenceUrl:
+          type: string
+          format: uri
+          description: 公网 HTTPS 商品参考图；提供后推荐使用 edit 模式
+        model:
+          type: string
+          description: 可选，覆盖推荐 Flux Art 模型 ID
+    OptimizationResult:
+      type: object
+      required: [version, workflow, plans, prompts, score, compliance, consistency]
+      properties:
+        version:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        requestId:
+          type: string
+        workflow:
+          type: object
+          additionalProperties: true
+        platform:
+          type: object
+          additionalProperties: true
+        category:
+          type: object
+          additionalProperties: true
+        style:
+          type: object
+          additionalProperties: true
+        summary:
+          type: object
+          additionalProperties: true
+        brief:
+          type: object
+          additionalProperties: true
+        copy:
+          $ref: '#/components/schemas/Copy'
+        copyVariants:
+          type: object
+          properties:
+            zh:
+              $ref: '#/components/schemas/Copy'
+            en:
+              $ref: '#/components/schemas/Copy'
+            active:
+              $ref: '#/components/schemas/Copy'
+        prompts:
+          $ref: '#/components/schemas/Prompts'
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/Plan'
+        consistency:
+          type: object
+          additionalProperties: true
+        compliance:
+          $ref: '#/components/schemas/Compliance'
+        score:
+          $ref: '#/components/schemas/Score'
+        recommended:
+          type: object
+          additionalProperties: true
+        iterationPrompts:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        notes:
+          type: object
+          additionalProperties: true
+        meta:
+          type: object
+          additionalProperties: true
+    Prompts:
+      type: object
+      required: [doubaoZh, fluxEn, negativeZh, negativeEn, structuredJson]
+      properties:
+        doubaoZh:
+          type: string
+          description: 可直接粘贴到豆包的中文提示词
+        fluxEn:
+          type: string
+          description: 适合 Flux Art 模型的英文提示词
+        negativeZh:
+          type: string
+        negativeEn:
+          type: string
+        systemZh:
+          type: string
+          description: 豆包系统/角色设定
+        doubaoMessageZh:
+          type: string
+          description: 可直接发送给豆包的优化消息
+        structuredJson:
+          type: string
+          description: 结构化 JSON 字符串
+        systemEn:
+          type: string
+    Plan:
+      type: object
+      required: [id, index, titleZh, promptZh, promptEn, copy]
+      properties:
+        id:
+          type: string
+        index:
+          type: integer
+        roleZh:
+          type: string
+        roleEn:
+          type: string
+        titleZh:
+          type: string
+        titleEn:
+          type: string
+        purposeZh:
+          type: string
+        purposeEn:
+          type: string
+        aspect:
+          type: string
+        copy:
+          $ref: '#/components/schemas/Copy'
+        promptZh:
+          type: string
+        promptEn:
+          type: string
+        negativeZh:
+          type: string
+        negativeEn:
+          type: string
+        visualFocusZh:
+          type: string
+        textMode:
+          type: string
+        generation:
+          type: object
+          properties:
+            mode:
+              type: string
+              enum: [generate, edit]
+            aspectRatio:
+              type: string
+            size:
+              type: string
+            model:
+              type: string
+            imageUrls:
+              type: array
+              items:
+                type: string
+    Copy:
+      type: object
+      properties:
+        eyebrow:
+          type: string
+        headline:
+          type: string
+        subheadline:
+          type: string
+        badge:
+          type: string
+        cta:
+          type: string
+        brand:
+          type: string
+        offer:
+          type: string
+        styleDirection:
+          type: string
+    Compliance:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pass, review, high-risk]
+        high:
+          type: integer
+        medium:
+          type: integer
+        flags:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              severity:
+                type: string
+                enum: [high, medium, info]
+              labelZh:
+                type: string
+              match:
+                type: string
+              messageZh:
+                type: string
+              suggestionZh:
+                type: string
+        disclaimer:
+          type: string
+    Score:
+      type: object
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          maximum: 100
+        grade:
+          type: string
+          enum: [A, B, C, D]
+        dimensions:
+          type: object
+          properties:
+            completeness:
+              type: integer
+            clarity:
+              type: integer
+            brandFit:
+              type: integer
+            compliance:
+              type: integer
+        tips:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    LibraryItem:
+      type: object
+      required: [id, category, titleZh, promptZh, promptEn]
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+        workflow:
+          type: [string, 'null']
+        titleZh:
+          type: string
+        titleEn:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        promptZh:
+          type: string
+        promptEn:
+          type: string
+        negativeZh:
+          type: string
+        negativeEn:
+          type: string
+        tipZh:
+          type: string
+        tipEn:
+          type: string
+    Model:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [image, video, unknown]
+        noteZh:
+          type: string
+        noteEn:
+          type: string
+        description:
+          type: string
+        aspectRatios:
+          type: array
+          items:
+            type: string
+        sizes:
+          type: array
+          items:
+            type: string
+        supportsEdit:
+          type: boolean
+        badge:
+          type: string
+    GenerateRequest:
+      type: object
+      required: [model, prompt]
+      properties:
+        model:
+          type: string
+          example: gpt-image-2.6-flare
+        mode:
+          type: string
+          enum: [generate, edit]
+          default: generate
+        prompt:
+          type: string
+          minLength: 3
+          maxLength: 8000
+        aspectRatio:
+          type: string
+          example: '1:1'
+        size:
+          type: string
+          example: 2K
+        imageUrls:
+          type: array
+          maxItems: 14
+          items:
+            type: string
+            format: uri
+          description: mode=edit 时必填，公网 HTTPS 地址
+        idempotencyKey:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: 可省略；服务端会生成。超时重试时必须复用同一把键。
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [queued, processing, succeeded, failed, canceled, unknown]
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Image'
+        error:
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                code:
+                  type: string
+                message:
+                  type: string
+                requestId:
+                  type: string
+        usage:
+          type: object
+          additionalProperties: true
+        progress:
+          type: [number, 'null']
+        httpStatus:
+          type: integer
+        idempotentReplay:
+          type: boolean
+        location:
+          type: string
+    Image:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        proxyUrl:
+          type: string
+          description: 本服务签名的同源代理地址，可直接下载或用于 Canvas 合成
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+            details:
+              type: [object, 'null']
+              additionalProperties: true

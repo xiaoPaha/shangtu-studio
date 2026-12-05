@@ -1,0 +1,32 @@
+{
+  "name": "shangtu-studio",
+  "version": "1.0.0",
+  "description": "Bilingual e-commerce AI image prompt studio for Doubao and Flux Art.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node scripts/test.mjs",
+    "check": "node scripts/check.mjs",
+    "demo": "node examples/openapi-demo.mjs",
+    "flux:smoke": "node examples/flux-art-smoke.mjs"
+  },
+  "keywords": [
+    "ecommerce",
+    "ai-image",
+    "prompt-engineering",
+    "doubao",
+    "flux-art",
+    "openapi",
+    "bilingual"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-name/shangtu-studio.git"
+  }
+}

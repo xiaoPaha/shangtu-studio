@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Data and repository checks
+        run: npm run check
+
+      - name: Unit and API tests
+        run: npm test
+
+      - name: Smoke test the running service
+        if: matrix.node == 22
+        run: |
+          PORT=8799 HOST=127.0.0.1 APP_ORIGIN=http://127.0.0.1:8799 node server.mjs > /tmp/shangtu.log 2>&1 &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8799/api/health > /tmp/health.json; then break; fi
+            sleep 0.5
+          done
+          cat /tmp/health.json
+          curl -fsS http://127.0.0.1:8799/api/meta > /dev/null
+          curl -fsS http://127.0.0.1:8799/openapi.yaml > /dev/null
+          kill "$SERVER_PID"
+
+      - name: Verify no committed secrets
+        run: |
+          if git grep -nE 'fa_live_[A-Za-z0-9]{16,}' -- ':!test' ':!.github' ; then
+            echo "Potential Flux Art API key found in tracked files."
+            exit 1
+          fi

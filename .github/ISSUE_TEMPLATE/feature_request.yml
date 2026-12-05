@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a workflow, prompt pack, integration or UI improvement.
+title: "[feat] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: Describe the e-commerce/PDP workflow, not only the UI control.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Include prompt constraints, platform, language, and any compliance concerns.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - New workflow
+        - Prompt library
+        - Flux Art / model support
+        - Poster composer
+        - API / OpenAPI
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: The proposal can work without an LLM call (or explains why one is required).
+        - label: No fake certifications, medical claims or platform-rule evasion.
+        - label: Any example prompts/assets are original or properly licensed.

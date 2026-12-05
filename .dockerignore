@@ -1,0 +1,15 @@
+.git
+.gitignore
+.github
+node_modules
+.env
+.env.*
+!.env.example
+.tmp
+test
+examples
+docs/screenshots
+coverage
+*.log
+Thumbs.db
+.DS_Store
