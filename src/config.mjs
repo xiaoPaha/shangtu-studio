@@ -23,6 +23,16 @@ function loadDotEnv(file = '.env') {
 
 loadDotEnv();
 
+// 版本号只认 package.json，避免发版时忘记同步（/api/health 会直接暴露这个值）
+function readPackageVersion() {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    return typeof pkg.version === 'string' && pkg.version ? pkg.version : '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
 function bool(value, fallback = false) {
   if (value === undefined || value === '') return fallback;
   return ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
@@ -57,7 +67,7 @@ const publicBaseUrl = resolvePublicBase({
 export const config = Object.freeze({
   appName,
   appOrigin,
-  version: '1.1.2',
+  version: readPackageVersion(),
   port,
   host,
   fluxApiKey: (process.env.FLUX_ART_API_KEY || '').trim(),

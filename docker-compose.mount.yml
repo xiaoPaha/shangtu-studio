@@ -1,0 +1,42 @@
+# 挂载目录部署：镜像只当 Node 运行时，代码用宿主机目录挂进 /app。
+# 以后更新代码 = 替换宿主机文件 + `docker restart shangtu-studio`，不需要重新 build。
+#
+# 用法：
+#   APP_DIR=/opt/shangtu-studio docker compose -f docker-compose.mount.yml up -d
+#   APP_DIR=/opt/shangtu-studio docker compose -f docker-compose.mount.yml up -d --force-recreate
+#
+# 注意：/app 会被宿主机目录完整覆盖，目录里必须有 package.json、server.mjs、
+#       src/、data/、public/、openapi.yaml、docs/；.env 也放在这一层即可被读取。
+
+services:
+  shangtu-studio:
+    image: node:22-alpine
+    container_name: shangtu-studio
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8787
+      # 改成你的公网地址，用于页面上的 API 示例与上传链接
+      APP_ORIGIN: http://127.0.0.1:8787
+      # 公开部署建议只允许服务端 Key
+      ALLOW_CLIENT_KEY: "false"
+    volumes:
+      # 冒号前是宿主机项目目录，可用 APP_DIR 覆盖
+      - "${APP_DIR:-/opt/shangtu-studio}:/app:ro"
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8787/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

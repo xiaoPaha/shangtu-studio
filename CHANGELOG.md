@@ -8,6 +8,13 @@ All notable changes to this project will be documented here.
 
 - 「选色」按钮更醒目：绿色描边与标签、悬停浅绿底，选中后变为实心绿并显示「已选 N」。
 - 品牌色标签补充「可多选」提示，按钮增加读屏说明（单选 / 多选，最多 8 个）。
+- `/api/health` 的 `version` 改为直接读取 `package.json`，发版不再出现"页面是新的、版本号还是旧"的误判。
+
+### Added
+
+- `docker-compose.mount.yml`：把宿主机目录挂到 `/app` 的部署方式，更新代码只需替换文件 + `docker restart`，不用重新 build。
+- `scripts/deploy.sh`：挂载部署的一键更新脚本，重启前校验容器确实挂载了目标目录，重启后校验版本与首页资源。
+- `docs/deployment.md` 增加「挂载目录部署（更新不用 build）」章节。
 
 ### Removed
 

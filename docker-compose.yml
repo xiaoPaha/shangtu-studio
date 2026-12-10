@@ -2,7 +2,7 @@ services:
   shangtu-studio:
     build:
       context: .
-    image: shangtu-studio:1.1.2
+    image: shangtu-studio:1.1.3
     container_name: shangtu-studio
     restart: unless-stopped
     ports:

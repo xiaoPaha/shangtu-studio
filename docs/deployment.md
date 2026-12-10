@@ -57,6 +57,64 @@ docker run --rm -p 8787:8787 --env-file .env shangtu-studio
 
 镜像以非 root 的 `node` 用户运行，并包含 `HEALTHCHECK`。
 
+### 挂载目录部署（更新不用 build）
+
+镜像只当 Node 运行时，代码用宿主机目录挂进 `/app`。之后更新代码 = 替换文件 + `docker restart`，不必重新构建镜像。
+
+```bash
+# 1. 宿主机准备项目目录（node 发布包解压后应有 server.mjs、public/、src/、data/、openapi.yaml）
+sudo mkdir -p /opt/shangtu-studio
+sudo unzip -o shangtu-studio-node-v1.1.3.zip -d /tmp/shangtu-release
+sudo cp -r /tmp/shangtu-release/shangtu-studio-node-v1.1.3/. /opt/shangtu-studio/
+sudo cp /opt/shangtu-studio/.env.example /opt/shangtu-studio/.env   # 首次部署才需要，之后不要覆盖
+sudo chmod -R a+rX /opt/shangtu-studio
+
+# 2. 用挂载版 compose 起容器（镜像拉官方 node:22-alpine，不 build 本项目）
+cd /opt/shangtu-studio
+APP_DIR=/opt/shangtu-studio docker compose -f docker-compose.mount.yml up -d
+```
+
+`docker-compose.mount.yml` 里的关键配置：
+
+```yaml
+volumes:
+  - ${APP_DIR:-/opt/shangtu-studio}:/app:ro
+working_dir: /app
+command: ["node", "server.mjs"]
+```
+
+几个必须知道的点：
+
+- **挂载会整体覆盖镜像里的 `/app`**，所以宿主机目录必须是完整可运行的（`server.mjs`、`src/`、`data/`、`public/`、`openapi.yaml` 缺一不可）。
+- 如果已有同名容器（比如旧的 compose 项目），`up -d` 会报名字冲突：先 `docker rm -f shangtu-studio`，或改 `container_name` 与端口后再起。
+- `.env` 放在这个目录里即可：`src/config.mjs` 会从**进程工作目录**读取 `.env`，容器内工作目录就是 `/app`。
+- 静态文件是**每次请求重新读取**的（`server.mjs` 的 `serveStatic`），所以改 `public/` 不重启也能生效；但改 `server.mjs` / `src/` / `data/` 必须 `docker restart`。
+- 宿主机端口、反向代理目标都不用改，仍是容器里的 `8787`。
+- 目录权限：容器默认以 root 运行、挂载只读，`0644` 文件即可；若想用非 root 运行，加 `user: "1000:1000"` 并 `chown -R 1000:1000 /opt/shangtu-studio`。
+
+以后每次发布只做三步：
+
+```bash
+# 1. 覆盖新版本文件（保留 .env）
+unzip -o shangtu-studio-node-v1.1.3.zip -d /tmp/release
+cp -r /tmp/release/shangtu-studio-node-v1.1.3/. /opt/shangtu-studio/
+
+# 2. 重启容器 + 自动健康检查（会校验容器确实挂载了该目录）
+sh /opt/shangtu-studio/scripts/deploy.sh
+
+# 3. 浏览器 Ctrl+F5
+```
+
+手动验证：
+
+```bash
+docker inspect shangtu-studio --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+curl -s http://127.0.0.1:8787/api/health     # version 应等于 package.json 里的版本
+curl -s http://127.0.0.1:8787/ | grep -c open-color-picker
+```
+
+`/api/health` 返回的 `version` 直接来自 `package.json`，是判断"线上到底跑的是哪份代码"最快的办法。
+
 <a id="image-edit"></a>
 
 ## 图片上传与原图修改（image-edit）
