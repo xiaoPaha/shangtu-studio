@@ -271,11 +271,7 @@ function cacheEls() {
     'test-key',
     'save-key',
     'clear-key',
-    'toast',
-    'copy-curl',
-    'copy-git-commands',
-    'curl-example',
-    'git-commands'
+    'toast'
   ];
   for (const id of ids) els[id] = document.getElementById(id);
 }
@@ -734,8 +730,9 @@ function updateColorTrigger() {
     els['color-picker-label'].textContent = colors.length ? `已选 ${colors.length}` : '选色';
   }
   if (els['open-color-picker']) {
+    els['open-color-picker'].classList.toggle('is-active', colors.length > 0);
     els['open-color-picker'].title = colors.length
-      ? `品牌色：${colors.join(', ')}`
+      ? `品牌色：${colors.join(', ')}。点击可继续增删`
       : '选择一个或多个品牌色';
   }
   const dot = els['color-picker-dot'];
@@ -2043,26 +2040,6 @@ function bindStaticUI() {
     downloadText(`${base}.json`, JSON.stringify(state.result, null, 2), 'application/json');
     showToast('完整优化结果已导出 JSON。');
   });
-
-  els['copy-curl'].addEventListener('click', async () => {
-    try {
-      await copyText(els['curl-example'].textContent);
-      showToast('cURL 示例已复制。');
-    } catch (error) {
-      showToast(error.message, 'error');
-    }
-  });
-
-  els['copy-git-commands'].addEventListener('click', async () => {
-    try {
-      await copyText(els['git-commands'].textContent);
-      showToast('GitHub 发布命令已复制。');
-    } catch (error) {
-      showToast(error.message, 'error');
-    }
-  });
-
-  els['curl-example'].textContent = els['curl-example'].textContent.replace('http://localhost:8787', window.location.origin);
 }
 
 function bindLibrary() {

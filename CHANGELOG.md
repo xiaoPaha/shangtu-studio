@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented here.
 
+## [1.1.3] — 2026-12-11
+
+### Changed
+
+- 「选色」按钮更醒目：绿色描边与标签、悬停浅绿底，选中后变为实心绿并显示「已选 N」。
+- 品牌色标签补充「可多选」提示，按钮增加读屏说明（单选 / 多选，最多 8 个）。
+
+### Removed
+
+- 首页删除「05 — OPENAPI」与「06 — OPEN SOURCE READY」两个版块，顶部导航与页脚里的 API / 开源 / OpenAPI 入口一并移除。
+- 首页统计第 4 项由「01 OpenAPI 链路」改为「04 海报版式」。
+
+> 仅移除页面上的版块与入口；`/api/*` 服务、`openapi.yaml` 与 README 中的接口文档保持不变。
+
 ## [1.1.2] — 2026-12-10
 
 ### Added

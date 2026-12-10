@@ -1,6 +1,6 @@
 {
   "name": "shangtu-studio",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Bilingual e-commerce AI image prompt studio for Doubao and Flux Art.",
   "type": "module",
   "private": false,

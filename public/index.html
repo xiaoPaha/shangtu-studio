@@ -7,7 +7,7 @@
   <meta name="description" content="为豆包优化的中英双语电商提示词工作台：白底图、促销主图、场景融合、系列一致性、详情页全流程、玩具品类与原图修改，并可直接通过 Flux Art OpenAPI 出图。">
   <meta name="theme-color" content="#f5f1e8">
   <meta property="og:title" content="商图工坊 · 一句卖点，出整套商图">
-  <meta property="og:description" content="豆包提示词优化 + Flux Art 出图 + 原图修改 + 海报合成。5 类电商工作流、玩具品类、40 条双语提示词、可运行 OpenAPI。">
+  <meta property="og:description" content="豆包提示词优化 + Flux Art 出图 + 原图修改 + 海报合成。5 类电商工作流、玩具品类、40 条双语提示词、品牌色多选。">
   <meta property="og:type" content="website">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -29,8 +29,6 @@
       <a href="#workflows">工作流</a>
       <a href="#studio">提示词工作台</a>
       <a href="#library">提示词库</a>
-      <a href="#api">API</a>
-      <a href="#open-source">开源</a>
     </nav>
 
     <div class="header-actions">
@@ -61,7 +59,7 @@
           <div><dt>05</dt><dd>电商工作流</dd></div>
           <div><dt>40</dt><dd>双语提示词</dd></div>
           <div><dt>02</dt><dd>中英输出</dd></div>
-          <div><dt>01</dt><dd>OpenAPI 链路</dd></div>
+          <div><dt>04</dt><dd>海报版式</dd></div>
         </dl>
         <p class="hero-note">本地规则引擎优化 · 无需豆包 API · 出图时才调用 Flux Art</p>
       </div>
@@ -341,13 +339,14 @@
                 </div>
               </label>
               <div class="field color-field">
-                <label class="field-label" for="brand-colors">品牌色 <small>HEX / 色名</small></label>
+                <label class="field-label" for="brand-colors">品牌色 <small>HEX / 色名 · 可多选</small></label>
                 <div class="color-input-row">
-                  <input id="brand-colors" name="brandColors" type="text" maxlength="120" placeholder="例：#0E5B4F, #F2E9DA" autocomplete="off">
-                  <button class="color-picker-button" id="open-color-picker" type="button" aria-haspopup="dialog" aria-controls="color-dialog" title="选择一个或多个品牌色">
+                  <input id="brand-colors" name="brandColors" type="text" maxlength="120" placeholder="例：#0E5B4F, #F2E9DA" autocomplete="off" aria-describedby="color-picker-hint">
+                  <button class="color-picker-button" id="open-color-picker" type="button" aria-haspopup="dialog" aria-controls="color-dialog" title="选择一个或多个品牌色" aria-describedby="color-picker-hint">
                     <span class="color-picker-dot" id="color-picker-dot" aria-hidden="true"></span>
                     <span id="color-picker-label">选色</span>
                   </button>
+                  <span class="visually-hidden" id="color-picker-hint">打开取色面板，可单选或多选品牌色，最多 8 个</span>
                 </div>
               </div>
             </div>
@@ -637,100 +636,6 @@
       </div>
     </section>
 
-    <section class="section-pad api-section" id="api">
-      <div class="section-heading">
-        <div>
-          <p class="section-index">05 — OPENAPI</p>
-          <h2>不仅能点，<br>也能被调用。</h2>
-        </div>
-        <p class="section-aside">系统本身就是一个零依赖 Node 服务：提示词优化、原图上传、Flux Art 任务代理、任务轮询和图片代理都有可运行示例。完整接口定义在 <a href="/openapi.yaml">openapi.yaml</a>。</p>
-      </div>
-
-      <div class="api-grid">
-        <div class="endpoint-list">
-          <div class="endpoint-row"><span class="method post">POST</span><code>/api/optimize</code><span>商品简报 → 双语提示词、分镜与评分</span></div>
-          <div class="endpoint-row"><span class="method post">POST</span><code>/api/uploads</code><span>上传已有图片，生成预览与公网 edit 地址</span></div>
-          <div class="endpoint-row"><span class="method get">GET</span><code>/api/uploads/:token</code><span>读取短期原图（预览 / Flux Art 参考图）</span></div>
-          <div class="endpoint-row"><span class="method get">GET</span><code>/api/meta</code><span>工作流、品类、风格与示例简报</span></div>
-          <div class="endpoint-row"><span class="method get">GET</span><code>/api/library</code><span>40 条中英双语提示词库</span></div>
-          <div class="endpoint-row"><span class="method get">GET</span><code>/api/flux/models</code><span>代理读取 Flux Art 实时模型目录</span></div>
-          <div class="endpoint-row"><span class="method post">POST</span><code>/api/flux/generate</code><span>创建图片任务（代填幂等键）</span></div>
-          <div class="endpoint-row"><span class="method get">GET</span><code>/api/flux/tasks/:id</code><span>轮询任务并返回可代理的图片地址</span></div>
-        </div>
-
-        <div class="code-card">
-          <div class="code-card-head">
-            <span>RUNNABLE / CURL</span>
-            <button class="icon-button" id="copy-curl" type="button">复制</button>
-          </div>
-          <pre id="curl-example">BASE="http://localhost:8787"
-
-curl -X POST "$BASE/api/optimize" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "productName": "轻氧玻尿酸精华液",
-    "category": "beauty",
-    "workflow": "promo",
-    "platform": "taobao",
-    "sellingPoints": ["48 小时长效保湿", "5 重玻尿酸"],
-    "copyLanguage": "zh"
-  }'</pre>
-          <div class="code-card-foot">
-            <a href="/openapi.yaml" download>下载 OpenAPI</a>
-            <a href="https://flux-art.net/zh/openapi/reference" target="_blank" rel="noreferrer noopener">Flux Art 官方文档 ↗</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="api-lower">
-        <div class="api-note">
-          <span class="mini-label">RUN IT LOCALLY</span>
-          <h3>三条命令，验证整条链路。</h3>
-          <pre>npm start
-npm test
-node examples/openapi-demo.mjs</pre>
-          <p>真实出图需要一个 Flux Art API Key；提示词优化、评分、提示词库与 OpenAPI 示例无需密钥即可运行。</p>
-        </div>
-        <div class="api-security">
-          <span class="mini-label">SECURITY</span>
-          <h3>Key 只放在服务端。</h3>
-          <ul>
-            <li>浏览器临时 Key 只存 sessionStorage，经本地服务端转发。</li>
-            <li>服务端不记录 Key，也不把 Key 返回给前端。</li>
-            <li>图片代理使用 HMAC 签名 URL，防止任意 URL 代理。</li>
-            <li><code>.env</code> 已在 <code>.gitignore</code> 中排除。</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="open-source-section" id="open-source">
-      <div class="open-source-grid">
-        <div>
-          <p class="section-index light">06 — OPEN SOURCE READY</p>
-          <h2>这是一个<br>可以上传 GitHub 的完整项目。</h2>
-          <p class="open-source-lead">零运行时依赖、MIT License、OpenAPI 3.1、Node 测试、Dockerfile、GitHub Actions、双语 README 和可运行示例。没有密钥、没有构建产物、没有私有依赖。</p>
-          <div class="open-source-actions">
-            <a class="button button-lime" href="/README.md" target="_blank" rel="noreferrer">查看 README</a>
-            <button class="button button-dark-outline" id="copy-git-commands" type="button">复制发布命令</button>
-          </div>
-          <pre class="publish-commands" id="git-commands">git init
-git add .
-git commit -m "feat: Shangtu Studio v1.1"
-git branch -M main
-git remote add origin https://github.com/xiaoPaha/shangtu-studio.git
-git push -u origin main</pre>
-        </div>
-        <div class="ship-list">
-          <div><span>01</span><b>无密钥泄漏</b><p><code>.env.example</code> 占位，<code>.env</code> 已忽略；测试会扫描常见 Key 形态。</p></div>
-          <div><span>02</span><b>一条命令启动</b><p><code>npm start</code> 即可运行；无 npm 依赖、无构建步骤。</p></div>
-          <div><span>03</span><b>可验证</b><p><code>npm test</code> 覆盖优化器、工作流、路线与安全辅助函数。</p></div>
-          <div><span>04</span><b>可部署</b><p>Dockerfile、docker-compose、Render/Fly/Railway 说明与健康检查。</p></div>
-          <div><span>05</span><b>可集成</b><p>OpenAPI 3.1 + curl/Node 示例 + 安全代理设计。</p></div>
-          <div><span>06</span><b>可维护</b><p>数据与引擎分离，提示词库、工作流和行业模板都可独立扩展。</p></div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer class="site-footer">
@@ -743,8 +648,6 @@ git push -u origin main</pre>
       <div class="footer-links">
         <a href="#studio">工作台</a>
         <a href="#library">提示词库</a>
-        <a href="#api">API</a>
-        <a href="/openapi.yaml">OpenAPI</a>
       </div>
     </div>
     <div class="footer-bottom">
