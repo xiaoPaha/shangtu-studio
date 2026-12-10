@@ -87,6 +87,8 @@
 
 ![提示词工作台](docs/screenshots/studio.webp)
 
+> 表单默认留空，`例：...` 只作为输入框内的占位提示，不会提交。点击「美妆 / 3C / 玩具 / 食品」示例按钮时才会真正填入示例简报。
+
 ### 优化结果与出图工坊
 
 ![优化结果](docs/screenshots/output.webp)

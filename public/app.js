@@ -503,6 +503,27 @@ function sellingPointsEn() {
     .slice(0, 5);
 }
 
+function initializeEmptyForm() {
+  if (!state.meta) return;
+  const workflow =
+    state.meta.workflows.find((item) => item.id === 'promo') ||
+    state.meta.workflows[0];
+  if (!workflow) return;
+  els.workflow.value = workflow.id;
+  els.category.value = 'beauty';
+  els.platform.value = 'taobao';
+  els.aspect.value = workflow.defaultAspect;
+  els.style.value = workflow.defaultStyle;
+  els['model-presence'].value = workflow.defaultModelPresence;
+  els['text-mode'].value = 'overlay';
+  state.workflow = workflow.id;
+  state.category = 'beauty';
+  state.dirty = false;
+  updateWorkflowSelection();
+  updateStrategy();
+  updateUploadStatus();
+}
+
 function applyDemo(demoId, { silent = false } = {}) {
   const demo = state.meta?.demoBriefs.find((item) => item.id === demoId);
   if (!demo) return;
@@ -653,10 +674,20 @@ function updateStrategy() {
   const platform = currentPlatform();
   if (!workflow || !category || !style || !platform) return;
 
+  const hasContent = Boolean(
+    readValue('product-name') ||
+      readValue('brand-name') ||
+      sellingPoints().length ||
+      readValue('offer') ||
+      readValue('headline') ||
+      readValue('subheadline')
+  );
   const brand = readValue('brand-name') || 'YOUR BRAND';
-  const headline = previewHeadline();
-  const subheadline = previewSubheadline();
-  const badge = previewBadge();
+  const headline = hasContent ? previewHeadline() : '等待你的商品';
+  const subheadline = hasContent
+    ? previewSubheadline()
+    : '填写左侧简报，右侧实时预览。';
+  const badge = hasContent ? previewBadge() : 'LIVE PREVIEW';
   const aspect = els.aspect.value;
   const textMode = els['text-mode'].value;
 
@@ -666,7 +697,9 @@ function updateStrategy() {
   els['strategy-headline'].textContent = headline;
   els['strategy-subheadline'].textContent = subheadline;
   els['strategy-brand'].textContent = brand;
-  els['strategy-eyebrow'].textContent = `${workflow.shortEn.toUpperCase()} / ${workflow.index}`;
+  els['strategy-eyebrow'].textContent = hasContent
+    ? `${workflow.shortEn.toUpperCase()} / ${workflow.index}`
+    : 'LIVE BRIEF / EMPTY';
   els['strategy-platform'].textContent = platform.nameZh;
   els['strategy-category'].textContent = category.nameZh;
   els['strategy-style'].textContent = style.nameZh;
@@ -1986,7 +2019,7 @@ async function initialize() {
     populateSelects();
     renderLibraryFilters();
     renderLibrary();
-    applyDemo('beauty-serum', { silent: true });
+    initializeEmptyForm();
     updateConnectionUI();
     updateUploadStatus();
     if (location.hash) {

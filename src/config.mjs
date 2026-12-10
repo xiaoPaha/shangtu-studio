@@ -57,7 +57,7 @@ const publicBaseUrl = resolvePublicBase({
 export const config = Object.freeze({
   appName,
   appOrigin,
-  version: '1.1.0',
+  version: '1.1.1',
   port,
   host,
   fluxApiKey: (process.env.FLUX_ART_API_KEY || '').trim(),
