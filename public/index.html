@@ -340,10 +340,16 @@
                   <label><input type="radio" name="copyLanguage" value="en"><span>English</span></label>
                 </div>
               </label>
-              <label class="field">
-                <span>品牌色 <small>HEX / 色名</small></span>
-                <input id="brand-colors" name="brandColors" type="text" maxlength="120" placeholder="例：#0E5B4F, #F2E9DA" autocomplete="off">
-              </label>
+              <div class="field color-field">
+                <label class="field-label" for="brand-colors">品牌色 <small>HEX / 色名</small></label>
+                <div class="color-input-row">
+                  <input id="brand-colors" name="brandColors" type="text" maxlength="120" placeholder="例：#0E5B4F, #F2E9DA" autocomplete="off">
+                  <button class="color-picker-button" id="open-color-picker" type="button" aria-haspopup="dialog" aria-controls="color-dialog" title="选择一个或多个品牌色">
+                    <span class="color-picker-dot" id="color-picker-dot" aria-hidden="true"></span>
+                    <span id="color-picker-label">选色</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -774,6 +780,48 @@ git push -u origin main</pre>
         <p>在 Flux Art 控制台创建 Key（需要当前计划支持 Open API）：</p>
         <a href="https://flux-art.net/zh/openapi/api-key" target="_blank" rel="noreferrer noopener">打开 API Key 管理 ↗</a>
         <p>生产部署请在服务端设置 <code>FLUX_ART_API_KEY</code>，并关闭浏览器临时 Key。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal color-dialog" id="color-dialog" aria-labelledby="color-dialog-title">
+    <div class="modal-card color-modal-card">
+      <button class="modal-close" type="button" data-close-dialog="color-dialog" aria-label="关闭">×</button>
+      <span class="mini-label">BRAND PALETTE</span>
+      <h2 id="color-dialog-title">选择品牌色</h2>
+      <p class="modal-lead">可单选或多选。应用后会把所选 HEX 写入「品牌色」字段，并同步到提示词与右侧策略预览。最多 8 个颜色。</p>
+
+      <div class="color-picker-section">
+        <div class="color-picker-head">
+          <span>精选色</span>
+          <span id="color-selected-count" aria-live="polite">0 / 8</span>
+        </div>
+        <div class="color-preset-grid" id="color-preset-grid"></div>
+      </div>
+
+      <div class="color-picker-section">
+        <div class="color-picker-head"><span>自定义颜色</span></div>
+        <div class="color-custom-row">
+          <input type="color" id="color-custom-input" value="#FF5A36" aria-label="自定义颜色">
+          <input type="text" id="color-custom-hex" maxlength="7" placeholder="#FF5A36" autocomplete="off" aria-label="自定义颜色 HEX">
+          <button class="button button-outline button-small" id="color-add-custom" type="button">添加</button>
+        </div>
+      </div>
+
+      <div class="color-picker-section">
+        <div class="color-picker-head">
+          <span>已选颜色</span>
+          <button class="text-button" id="color-clear" type="button">清空</button>
+        </div>
+        <div class="color-selected-row" id="color-selected-row">
+          <span class="color-empty">还没有选择颜色</span>
+        </div>
+      </div>
+
+      <p class="color-picker-note">应用后会覆盖手动输入的「品牌色」文本；颜色仅用于提示词、策略预览与后续设计参考。</p>
+      <div class="color-picker-actions">
+        <button class="button button-primary" id="color-apply" type="button">应用颜色</button>
+        <button class="button button-outline" id="color-cancel" type="button">取消</button>
       </div>
     </div>
   </dialog>

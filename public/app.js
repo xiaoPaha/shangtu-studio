@@ -41,7 +41,8 @@ const state = {
   toastTimer: null,
   uploaded: null,
   uploadBusy: false,
-  uploadError: ''
+  uploadError: '',
+  colorPicker: { selected: [] }
 };
 
 const els = {};
@@ -104,6 +105,34 @@ const DEFAULT_PALETTES = {
   detail: ['#F4C95D', '#0E5B4F', '#F5F1E8']
 };
 
+const BRAND_COLOR_LIMIT = 8;
+const COLOR_PRESETS = [
+  { hex: '#171511', name: '墨黑' },
+  { hex: '#F5F1E8', name: '暖白' },
+  { hex: '#F2E9DA', name: '米白' },
+  { hex: '#D7C8AC', name: '沙色' },
+  { hex: '#0E5B4F', name: '墨绿' },
+  { hex: '#1F6F4A', name: '森林绿' },
+  { hex: '#7FB79B', name: '鼠尾草绿' },
+  { hex: '#D8FF3E', name: '荧光绿' },
+  { hex: '#FF5A36', name: '珊瑚橙' },
+  { hex: '#D9472E', name: '番茄红' },
+  { hex: '#B3261E', name: '樱桃红' },
+  { hex: '#E8B4B8', name: '玫瑰粉' },
+  { hex: '#6E1F2B', name: '酒红' },
+  { hex: '#F4C95D', name: '芥末黄' },
+  { hex: '#E9A91E', name: '琥珀' },
+  { hex: '#B5763D', name: '焦糖' },
+  { hex: '#8ECAE6', name: '天蓝' },
+  { hex: '#2C5C8F', name: '钴蓝' },
+  { hex: '#1D3557', name: '海军蓝' },
+  { hex: '#C9B8FF', name: '淡紫' },
+  { hex: '#6C4AB6', name: '紫罗兰' },
+  { hex: '#F3D7D5', name: '裸粉' },
+  { hex: '#8A8F98', name: '石墨灰' },
+  { hex: '#C9CDD2', name: '银灰' }
+];
+
 function cacheEls() {
   const ids = [
     'brief-form',
@@ -115,6 +144,19 @@ function cacheEls() {
     'audience',
     'offer',
     'brand-colors',
+    'open-color-picker',
+    'color-picker-dot',
+    'color-picker-label',
+    'color-dialog',
+    'color-preset-grid',
+    'color-selected-count',
+    'color-custom-input',
+    'color-custom-hex',
+    'color-add-custom',
+    'color-clear',
+    'color-selected-row',
+    'color-apply',
+    'color-cancel',
     'workflow',
     'aspect',
     'text-mode',
@@ -522,6 +564,7 @@ function initializeEmptyForm() {
   updateWorkflowSelection();
   updateStrategy();
   updateUploadStatus();
+  updateColorTrigger();
 }
 
 function applyDemo(demoId, { silent = false } = {}) {
@@ -582,6 +625,7 @@ function applyDemo(demoId, { silent = false } = {}) {
   updateWorkflowSelection();
   updateStrategy();
   updateUploadStatus();
+  updateColorTrigger();
   if (!silent) showToast(`已载入「${demo.labelZh}」示例简报`);
 }
 
@@ -664,6 +708,194 @@ function previewBadge() {
   if (/新品|首发|上新/.test(offer)) return 'NEW';
   if (offer) return 'LIMITED';
   return 'CAMPAIGN';
+}
+
+function normalizeBrandHex(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  let hex = raw.startsWith('#') ? raw : `#${raw}`;
+  if (/^#[0-9a-f]{3}$/i.test(hex)) {
+    hex = `#${hex
+      .slice(1)
+      .split('')
+      .map((char) => `${char}${char}`)
+      .join('')}`;
+  }
+  return /^#[0-9a-f]{6}$/i.test(hex) ? hex.toUpperCase() : null;
+}
+
+function brandColorsFromField() {
+  return parseHexColors(readValue('brand-colors')).slice(0, BRAND_COLOR_LIMIT);
+}
+
+function updateColorTrigger() {
+  const colors = brandColorsFromField();
+  if (els['color-picker-label']) {
+    els['color-picker-label'].textContent = colors.length ? `已选 ${colors.length}` : '选色';
+  }
+  if (els['open-color-picker']) {
+    els['open-color-picker'].title = colors.length
+      ? `品牌色：${colors.join(', ')}`
+      : '选择一个或多个品牌色';
+  }
+  const dot = els['color-picker-dot'];
+  if (!dot) return;
+  if (!colors.length) {
+    dot.style.background = '';
+    return;
+  }
+  if (colors.length === 1) {
+    dot.style.background = colors[0];
+    return;
+  }
+  const stops = colors
+    .map((color, index) => {
+      const start = Math.round((index / colors.length) * 360);
+      const end = Math.round(((index + 1) / colors.length) * 360);
+      return `${color} ${start}deg ${end}deg`;
+    })
+    .join(', ');
+  dot.style.background = `conic-gradient(${stops})`;
+}
+
+function renderColorPicker() {
+  const selected = state.colorPicker.selected;
+  if (els['color-selected-count']) {
+    els['color-selected-count'].textContent = `${selected.length} / ${BRAND_COLOR_LIMIT}`;
+  }
+  if (els['color-preset-grid']) {
+    els['color-preset-grid'].innerHTML = COLOR_PRESETS.map(({ hex, name }) => {
+      const active = selected.includes(hex);
+      return `<button class="color-preset${active ? ' is-selected' : ''}" type="button" style="--swatch:${hex}" data-color="${hex}" aria-label="${escapeHtml(name)} ${hex}" aria-pressed="${active}" title="${escapeHtml(name)} ${hex}"></button>`;
+    }).join('');
+  }
+  if (els['color-selected-row']) {
+    els['color-selected-row'].innerHTML = selected.length
+      ? selected
+          .map(
+            (hex) =>
+              `<span class="color-chip"><span class="color-chip-dot" style="--swatch:${hex}"></span><span>${hex}</span><button type="button" data-remove-color="${hex}" aria-label="移除 ${hex}">×</button></span>`
+          )
+          .join('')
+      : '<span class="color-empty">还没有选择颜色</span>';
+  }
+  if (els['color-clear']) els['color-clear'].disabled = !selected.length;
+  if (els['color-apply']) {
+    els['color-apply'].textContent = selected.length
+      ? `应用 ${selected.length} 个颜色`
+      : '应用颜色';
+  }
+}
+
+function openColorPicker() {
+  if (!els['color-dialog']) return;
+  state.colorPicker.selected = brandColorsFromField();
+  const seed = state.colorPicker.selected[0] || '#FF5A36';
+  if (els['color-custom-input']) els['color-custom-input'].value = seed;
+  if (els['color-custom-hex']) els['color-custom-hex'].value = seed;
+  renderColorPicker();
+  if (!els['color-dialog'].open) els['color-dialog'].showModal();
+}
+
+function addPickerColor(value) {
+  const hex = normalizeBrandHex(value);
+  if (!hex) {
+    showToast('请输入有效的 HEX 颜色，例如 #FF5A36。', 'error');
+    return false;
+  }
+  if (state.colorPicker.selected.includes(hex)) {
+    showToast('这个颜色已经选过了。');
+    return false;
+  }
+  if (state.colorPicker.selected.length >= BRAND_COLOR_LIMIT) {
+    showToast(`最多选择 ${BRAND_COLOR_LIMIT} 个品牌色。`, 'error');
+    return false;
+  }
+  state.colorPicker.selected.push(hex);
+  renderColorPicker();
+  return true;
+}
+
+function addCustomPickerColor() {
+  const raw = els['color-custom-hex']?.value || els['color-custom-input']?.value || '';
+  const hex = normalizeBrandHex(raw);
+  if (!hex) {
+    els['color-custom-hex']?.focus();
+    showToast('请输入有效的 HEX 颜色，例如 #FF5A36。', 'error');
+    return;
+  }
+  if (addPickerColor(hex)) {
+    if (els['color-custom-input']) els['color-custom-input'].value = hex;
+    if (els['color-custom-hex']) els['color-custom-hex'].value = hex;
+  }
+}
+
+function bindColorPicker() {
+  if (!els['open-color-picker'] || !els['color-dialog']) return;
+
+  els['open-color-picker'].addEventListener('click', openColorPicker);
+  els['brand-colors'].addEventListener('input', updateColorTrigger);
+
+  els['color-preset-grid']?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-color]');
+    if (!button) return;
+    const hex = button.dataset.color;
+    const index = state.colorPicker.selected.indexOf(hex);
+    if (index >= 0) {
+      state.colorPicker.selected.splice(index, 1);
+      renderColorPicker();
+    } else {
+      addPickerColor(hex);
+    }
+  });
+
+  els['color-selected-row']?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove-color]');
+    if (!button) return;
+    state.colorPicker.selected = state.colorPicker.selected.filter(
+      (hex) => hex !== button.dataset.removeColor
+    );
+    renderColorPicker();
+  });
+
+  els['color-custom-input']?.addEventListener('input', () => {
+    if (els['color-custom-hex']) {
+      els['color-custom-hex'].value = els['color-custom-input'].value.toUpperCase();
+    }
+  });
+
+  els['color-custom-hex']?.addEventListener('input', () => {
+    const hex = normalizeBrandHex(els['color-custom-hex'].value);
+    if (hex && els['color-custom-input']) els['color-custom-input'].value = hex;
+  });
+
+  els['color-custom-hex']?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addCustomPickerColor();
+    }
+  });
+
+  els['color-add-custom']?.addEventListener('click', addCustomPickerColor);
+
+  els['color-clear']?.addEventListener('click', () => {
+    state.colorPicker.selected = [];
+    renderColorPicker();
+  });
+
+  els['color-apply']?.addEventListener('click', () => {
+    const colors = [...state.colorPicker.selected];
+    if (els['brand-colors']) {
+      els['brand-colors'].value = colors.join(', ');
+      els['brand-colors'].dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    els['color-dialog'].close();
+    updateColorTrigger();
+    showToast(colors.length ? `已应用 ${colors.length} 个品牌色。` : '已清空品牌色。');
+  });
+
+  els['color-cancel']?.addEventListener('click', () => els['color-dialog'].close());
+  updateColorTrigger();
 }
 
 function updateStrategy() {
@@ -2007,6 +2239,7 @@ async function initialize() {
   bindGeneration();
   bindKeyDialog();
   bindUpload();
+  bindColorPicker();
   bindLibrary();
   updateConnectionUI();
   updateUploadStatus();

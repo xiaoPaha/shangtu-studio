@@ -24,6 +24,7 @@ It is also an API product: prompt optimization, metadata, prompt library, model 
 
 - 5 workflows: white-background listing, campaign hero, lifestyle scene, three-frame series, six-screen PDP.
 - Image edit: upload an existing JPG/PNG/WebP, choose background/scene/lighting/colour/local changes, and generate a bilingual edit instruction.
+- Brand colour picker: 24 presets plus custom HEX, one or several colours (up to eight), applied to the brief and visual palette.
 - Toy category: bricks, plush, figures and model kits with dedicated material, scene, lighting and safety presets.
 - 40 bilingual prompt cards across white background, promo, scene, series, PDP, industry, craft and Doubao playbooks.
 - Doubao system prompt + user message + iteration prompts.

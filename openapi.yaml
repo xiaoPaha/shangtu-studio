@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 商图工坊 / Shangtu Studio API
-  version: 1.1.1
+  version: 1.1.2
   summary: 豆包提示词优化、电商出图工作流与 Flux Art 任务代理
   description: |
     商图工坊把一个结构化商品简报转换为豆包可执行的中文提示词、Flux Art 可执行的英文提示词、

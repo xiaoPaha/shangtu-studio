@@ -59,6 +59,7 @@ const requiredFiles = [
   'docs/screenshots/home.webp',
   'docs/screenshots/studio.webp',
   'docs/screenshots/edit.webp',
+  'docs/screenshots/color-picker.webp',
   'docs/screenshots/social-preview.png',
   'examples/openapi-demo.mjs',
   'examples/flux-art-smoke.mjs'

@@ -81,8 +81,8 @@ git push -u origin main --tags
 ## 7. 可选：发布 Release
 
 ```bash
-git tag -a v1.1.1 -m "Shangtu Studio v1.1.1"
-git push origin v1.1.1
+git tag -a v1.1.2 -m "Shangtu Studio v1.1.2"
+git push origin v1.1.2
 ```
 
 在 GitHub Releases 里附上：
